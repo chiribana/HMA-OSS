@@ -144,7 +144,7 @@ zygisk {
     // module properties
     id = "hma_oss_zygisk"
     name = "HMA-OSS Zygisk"
-    author = "frknkrc44"
+    author = "frknkrc44, Chiribana(酷安@散花神木)"
     description = "A Zygisk module to hide your app list, settings, package installers and some more."
     entrypoint = "org.frknkrc44.hma_oss.zygote.ZygoteEntry"
     archiveName = "${rootProject.name}-ZYGISK-${android.defaultConfig.versionName}"
