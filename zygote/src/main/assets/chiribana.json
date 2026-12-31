@@ -10,6 +10,72 @@
       "entry": "bin/chiribana-provider",
       "methods": ["list"]
     },
+    "settings": {
+      "entry": "bin/chiribana-provider",
+      "methods": ["values", "set"],
+      "schema": [
+        {
+          "id": "forceMountData",
+          "type": "switch",
+          "label": "强制挂载数据",
+          "group": "data-isolation",
+          "default": true
+        },
+        {
+          "id": "disableActivityLaunchProtection",
+          "type": "switch",
+          "label": "禁用 Activity 启动保护",
+          "group": "data-isolation",
+          "default": false
+        },
+        {
+          "id": "altAppDataIsolation",
+          "type": "switch",
+          "label": "应用数据隔离",
+          "group": "data-isolation",
+          "default": false
+        },
+        {
+          "id": "altVoldAppDataIsolation",
+          "type": "switch",
+          "label": "Vold 应用数据隔离",
+          "group": "data-isolation",
+          "default": false
+        },
+        {
+          "id": "skipSystemAppDataIsolation",
+          "type": "switch",
+          "label": "跳过系统应用隔离",
+          "group": "data-isolation",
+          "default": true
+        },
+        {
+          "id": "detailLog",
+          "type": "switch",
+          "label": "详细日志",
+          "group": "logging",
+          "default": false
+        },
+        {
+          "id": "errorOnlyLog",
+          "type": "switch",
+          "label": "仅错误日志",
+          "group": "logging",
+          "default": false
+        },
+        {
+          "id": "maxLogSize",
+          "type": "number",
+          "label": "最大日志大小（KB）",
+          "group": "logging",
+          "default": 512
+        }
+      ]
+    },
+    "logs": {
+      "entry": "bin/chiribana-provider",
+      "methods": ["read", "clear"]
+    },
     "hide.scope": {
       "entry": "bin/chiribana-provider",
       "methods": ["set"]

@@ -139,6 +139,127 @@ scope_set() {
   printf '{"apiVersion":%s,"ok":true,"data":{"package":"%s","enabled":%s}}\n' "$API_VERSION" "$pkg" "$enabled"
 }
 
+config_bool() {
+  key=$1
+  awk -v key="$key" '
+    BEGIN { s = "" }
+    { line = $0; sub(/\r$/, "", line); s = s line }
+    END {
+      if (index(s, "\"" key "\":true") > 0) print "true"
+      else print "false"
+    }' "$config_file"
+}
+
+config_number() {
+  key=$1
+  awk -v key="$key" '
+    BEGIN { s = "" }
+    { line = $0; sub(/\r$/, "", line); s = s line }
+    END {
+      pattern = "\"" key "\":["
+      p = index(s, pattern)
+      if (p == 0) {
+        p = index(s, "\"" key "\":")
+        if (p > 0) {
+          rest = substr(s, p + length(key) + 3)
+          sub(/[^0-9].*$/, "", rest)
+          print rest
+          exit
+        }
+        print "0"
+        exit
+      }
+      print "0"
+    }' "$config_file"
+}
+
+update_bool() {
+  key=$1
+  value=$2
+  sed -i "s/\"$key\":true/\"$key\":$value/g; s/\"$key\":false/\"$key\":$value/g" "$config_file" || return 1
+}
+
+update_number() {
+  key=$1
+  value=$2
+  sed -i "s/\"$key\":[0-9][0-9]*/\"$key\":$value/g" "$config_file" || return 1
+}
+
+settings_values() {
+  printf '{"apiVersion":%s,"ok":true,"data":{"forceMountData":%s,"disableActivityLaunchProtection":%s,"altAppDataIsolation":%s,"altVoldAppDataIsolation":%s,"skipSystemAppDataIsolation":%s,"detailLog":%s,"errorOnlyLog":%s,"maxLogSize":%s}}\n' \
+    "$API_VERSION" \
+    "$(config_bool forceMountData)" \
+    "$(config_bool disableActivityLaunchProtection)" \
+    "$(config_bool altAppDataIsolation)" \
+    "$(config_bool altVoldAppDataIsolation)" \
+    "$(config_bool skipSystemAppDataIsolation)" \
+    "$(config_bool detailLog)" \
+    "$(config_bool errorOnlyLog)" \
+    "$(config_number maxLogSize)"
+}
+
+settings_set() {
+  key=$3
+  value=$4
+  case "$key" in
+    forceMountData|disableActivityLaunchProtection|altAppDataIsolation|altVoldAppDataIsolation|skipSystemAppDataIsolation|detailLog|errorOnlyLog)
+      case "$value" in
+        true|false) ;;
+        *) emit_error "invalid_value" "expected boolean"; return 1 ;;
+      esac
+      update_bool "$key" "$value" || { emit_error "write_failed" "failed to update setting"; return 1; }
+      ;;
+    maxLogSize)
+      case "$value" in
+        ''|*[!0-9]*) emit_error "invalid_value" "expected non-negative integer"; return 1 ;;
+      esac
+      update_number "$key" "$value" || { emit_error "write_failed" "failed to update setting"; return 1; }
+      ;;
+    *)
+      emit_error "invalid_value" "unknown HMA setting"
+      return 1
+      ;;
+  esac
+  chmod 600 "$config_file" 2>/dev/null
+  printf '{"apiVersion":%s,"ok":true,"data":{"key":"%s","value":%s}}\n' "$API_VERSION" "$key" "$value"
+}
+
+logs_read() {
+  log_file="$data_dir/log/runtime.log"
+  if [ -f "$log_file" ]; then
+    bytes=$(wc -c < "$log_file" 2>/dev/null | tr -d ' ')
+    truncated=false
+    if [ "${bytes:-0}" -gt 98304 ]; then
+      truncated=true
+      tail -c 98304 "$log_file" > "/data/local/tmp/chiribana-hma-log.$$"
+      source_file="/data/local/tmp/chiribana-hma-log.$$"
+    else
+      source_file="$log_file"
+    fi
+    lines=$(wc -l < "$source_file" 2>/dev/null | tr -d ' ')
+    value=$(awk '
+      BEGIN { printf "\"" }
+      { gsub(/\\/, "\\\\"); gsub(/"/, "\\\""); gsub(/\t/, "\\t"); gsub(/\r/, ""); printf "%s\\n", $0 }
+      END { printf "\"" }' "$source_file")
+    [ "$source_file" = "/data/local/tmp/chiribana-hma-log.$$" ] && rm -f "$source_file"
+  else
+    bytes=0
+    truncated=false
+    lines=0
+    value='""'
+  fi
+  printf '{"apiVersion":%s,"ok":true,"data":{"value":%s,"size":%s,"lines":%s,"truncated":%s,"path":"%s"}}\n' \
+    "$API_VERSION" "$value" "${bytes:-0}" "${lines:-0}" "$truncated" "$log_file"
+}
+
+logs_clear() {
+  log_file="$data_dir/log/runtime.log"
+  if [ -f "$log_file" ]; then
+    : > "$log_file"
+  fi
+  printf '{"apiVersion":%s,"ok":true,"data":{"cleared":true}}\n' "$API_VERSION"
+}
+
 case "$1:$2" in
   apps:list)
     data_dir=$(find_data_dir) || { emit_error "config_not_found" "HMA config directory was not found"; exit 1; }
@@ -149,6 +270,24 @@ case "$1:$2" in
     data_dir=$(find_data_dir) || { emit_error "config_not_found" "HMA config directory was not found"; exit 1; }
     config_file="$data_dir/config.json"
     scope_set "$1" "$2" "$3" "$4"
+    ;;
+  settings:values)
+    data_dir=$(find_data_dir) || { emit_error "config_not_found" "HMA config directory was not found"; exit 1; }
+    config_file="$data_dir/config.json"
+    settings_values
+    ;;
+  settings:set)
+    data_dir=$(find_data_dir) || { emit_error "config_not_found" "HMA config directory was not found"; exit 1; }
+    config_file="$data_dir/config.json"
+    settings_set "$1" "$2" "$3" "$4"
+    ;;
+  logs:read)
+    data_dir=$(find_data_dir) || { emit_error "config_not_found" "HMA config directory was not found"; exit 1; }
+    logs_read
+    ;;
+  logs:clear)
+    data_dir=$(find_data_dir) || { emit_error "config_not_found" "HMA config directory was not found"; exit 1; }
+    logs_clear
     ;;
   *)
     emit_error "not_supported" "HMA provider method is not supported"
