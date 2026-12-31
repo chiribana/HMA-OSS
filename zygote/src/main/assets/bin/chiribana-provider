@@ -101,11 +101,54 @@ emit_error() {
 }
 
 apps_list() {
-  packages=$(pm list packages 2>/dev/null | sed 's/^package://' | sort -u)
+  all=$(pm list packages 2>/dev/null | sed 's/^package://' | sort -u)
+  user=$(pm list packages -3 2>/dev/null | sed 's/^package://' | sort -u)
   states=$(scope_packages)
-  values=$(printf '%s\n' "$packages" | awk 'BEGIN { printf "["; first = 1 } { if (first) first = 0; else printf ","; gsub(/\\/, "\\\\"); gsub(/"/, "\\\""); printf "\"%s\"", $0 } END { printf "]" }')
+  candidates=$(printf '%s\n%s\n' "$user" "$states" | awk 'NF' | sort -u)
+  values=$(printf '%s\n' "$candidates" | while IFS= read -r pkg; do
+    [ -n "$pkg" ] || continue
+    if printf '%s\n' "$all" | grep -Fqx "$pkg"; then
+      printf '%s\n' "$pkg"
+    fi
+  done | awk 'BEGIN { printf "["; first = 1 } { if (first) first = 0; else printf ","; gsub(/\\/, "\\\\"); gsub(/"/, "\\\""); printf "\"%s\"", $0 } END { printf "]" }')
   state_json=$(printf '%s\n' "$states" | awk 'BEGIN { printf "{"; first = 1 } { if ($0 == "") next; if (first) first = 0; else printf ","; gsub(/\\/, "\\\\"); gsub(/"/, "\\\""); printf "\"%s\":{\"enabled\":true}", $0 } END { printf "}" }')
   printf '{"apiVersion":%s,"ok":true,"data":{"value":%s,"states":%s}}\n' "$API_VERSION" "$values" "$state_json"
+}
+
+apps_detail() {
+  pkg=$3
+  case "$pkg" in
+    ''|*[!A-Za-z0-9._-]*) emit_error "invalid_value" "invalid package"; return 1 ;;
+  esac
+  all=$(pm list packages 2>/dev/null | sed 's/^package://')
+  if ! printf '%s\n' "$all" | grep -Fqx "$pkg"; then
+    emit_error "not_found" "package not installed"
+    return 1
+  fi
+  enabled=false
+  if printf '%s\n' "$(scope_packages)" | grep -Fqx "$pkg"; then
+    enabled=true
+  fi
+  path=$(pm path "$pkg" 2>/dev/null | head -n 1 | sed 's/^package://')
+  system=false
+  case "$path" in
+    /system/*|/system_ext/*|/vendor/*|/product/*|/apex/*) system=true ;;
+  esac
+  uid=$(dumpsys package "$pkg" 2>/dev/null | sed -n 's/.*userId=\([0-9][0-9]*\).*/\1/p' | head -n 1)
+  printf '{"apiVersion":%s,"ok":true,"data":{"package":"%s","enabled":%s,"system":%s,"uid":%s,"path":"%s"}}\n' \
+    "$API_VERSION" "$pkg" "$enabled" "$system" "${uid:-0}" "$path"
+}
+
+status_get() {
+  status_file="$data_dir/status.json"
+  work_mode=0
+  manager_uid=0
+  if [ -f "$status_file" ]; then
+    work_mode=$(sed -n 's/.*"workMode":\([0-9][0-9]*\).*/\1/p' "$status_file" | head -n 1)
+    manager_uid=$(sed -n 's/.*"managerUid":\([0-9][0-9]*\).*/\1/p' "$status_file" | head -n 1)
+  fi
+  printf '{"apiVersion":%s,"ok":true,"data":{"service":"hma_oss_zygisk","workMode":%s,"managerUid":%s}}\n' \
+    "$API_VERSION" "${work_mode:-0}" "${manager_uid:-0}"
 }
 
 scope_set() {
@@ -265,6 +308,16 @@ case "$1:$2" in
     data_dir=$(find_data_dir) || { emit_error "config_not_found" "HMA config directory was not found"; exit 1; }
     config_file="$data_dir/config.json"
     apps_list
+    ;;
+  apps:detail)
+    data_dir=$(find_data_dir) || { emit_error "config_not_found" "HMA config directory was not found"; exit 1; }
+    config_file="$data_dir/config.json"
+    apps_detail "$1" "$2" "$3"
+    ;;
+  status:get)
+    data_dir=$(find_data_dir) || { emit_error "config_not_found" "HMA config directory was not found"; exit 1; }
+    config_file="$data_dir/config.json"
+    status_get
     ;;
   hide.scope:set)
     data_dir=$(find_data_dir) || { emit_error "config_not_found" "HMA config directory was not found"; exit 1; }

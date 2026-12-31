@@ -8,7 +8,7 @@
   "provides": {
     "apps": {
       "entry": "bin/chiribana-provider",
-      "methods": ["list"]
+      "methods": ["list", "detail"]
     },
     "settings": {
       "entry": "bin/chiribana-provider",
@@ -71,6 +71,10 @@
           "default": 512
         }
       ]
+    },
+    "status": {
+      "entry": "bin/chiribana-provider",
+      "methods": ["get"]
     },
     "logs": {
       "entry": "bin/chiribana-provider",
