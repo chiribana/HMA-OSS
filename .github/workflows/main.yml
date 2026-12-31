@@ -53,6 +53,14 @@ jobs:
           echo crowdinApiKey='${{ secrets.CROWDIN_LIST_MEMBERS_API_TOKEN }}' >> local.properties
           echo "${{ secrets.KEY_STORE }}" | base64 --decode > key.jks
 
+      - name: Write local properties for non-release builds
+        if: github.ref != 'refs/heads/master'
+        run: |
+          printf '%s\n' \
+            'officialBuild=false' \
+            'crowdinProjectId=' \
+            'crowdinApiKey=' > local.properties
+
       - name: Cache gradle
         uses: actions/cache@v6
         with:
