@@ -1,0 +1,18 @@
+{
+  "api": 1,
+  "id": "hma_oss_zygisk",
+  "name": "HMA-OSS Zygisk",
+  "groups": [
+    "chiribana:group.hide"
+  ],
+  "provides": {
+    "apps": {
+      "entry": "bin/chiribana-provider",
+      "methods": ["list"]
+    },
+    "hide.scope": {
+      "entry": "bin/chiribana-provider",
+      "methods": ["set"]
+    }
+  }
+}

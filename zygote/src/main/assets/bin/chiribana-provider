@@ -1,0 +1,157 @@
+#!/system/bin/sh
+# HMA-OSS provider for Chiribana API v1.
+# Pilot scope: installed app list and scope enable/disable.
+
+API_VERSION=1
+DEFAULT_APP_CONFIG='{"useWhitelist":false,"excludeSystemApps":true,"hideInstallationSource":false,"hideSystemInstallationSource":false,"excludeTargetInstallationSource":false,"invertActivityLaunchProtection":false,"excludeVoldIsolation":false,"restrictedZygotePermissions":[],"applyTemplates":[],"applyPresets":[],"applySettingTemplates":[],"applySettingsPresets":[],"extraSettings":{"settingsList":[]},"extraAppList":[],"extraOppositeAppList":[]}'
+
+find_data_dir() {
+  if [ -n "$CHIRIBANA_HMA_DIR" ] && [ -f "$CHIRIBANA_HMA_DIR/config.json" ]; then
+    printf '%s\n' "$CHIRIBANA_HMA_DIR"
+    return 0
+  fi
+  for dir in /data/misc/hide_my_applist_*; do
+    if [ -f "$dir/config.json" ]; then
+      printf '%s\n' "$dir"
+      return 0
+    fi
+  done
+  return 1
+}
+
+scope_block() {
+  awk 'BEGIN { s = "" } { line = $0; sub(/\r$/, "", line); s = s line } END { p = index(s, "\"scope\":{"); if (p != 0) printf "%s", substr(s, p) }' "$config_file"
+}
+
+scope_packages() {
+  block=$(scope_block)
+  [ -n "$block" ] || return 1
+  printf '%s' "$block" | grep -o '"[^"]*":{' | sed 's/^"//; s/":{$//' | grep -v '^scope$' | grep -v '^extraSettings$'
+}
+
+scope_add_object() {
+  pkg=$1
+  tmp="/data/local/tmp/chiribana-hma-add.$$"
+  if ! awk -v pkg="$pkg" -v object="$DEFAULT_APP_CONFIG" '
+    { line = $0; sub(/\r$/, "", line); s = s line }
+    END {
+      if (index(s, "\"" pkg "\":{") > 0) exit 1
+      if (length(s) < 2 || substr(s, length(s) - 1) != "}}") exit 1
+      prefix = substr(s, 1, length(s) - 2)
+      if (substr(prefix, length(prefix), 1) == "{") sep = ""
+      else sep = ","
+      printf "%s%s\"%s\":%s}}", prefix, sep, pkg, object
+    }' "$config_file" > "$tmp"; then
+    rm -f "$tmp"
+    return 1
+  fi
+  if ! cat "$tmp" > "$config_file"; then
+    rm -f "$tmp"
+    return 1
+  fi
+  rm -f "$tmp"
+  return 0
+}
+
+scope_remove_object() {
+  pkg=$1
+  packages=$(scope_packages)
+  [ -n "$packages" ] || return 1
+  nextpkg=""
+  seen=false
+  for item in $packages; do
+    if [ "$seen" = "true" ]; then
+      nextpkg=$item
+      break
+    fi
+    if [ "$item" = "$pkg" ]; then
+      seen=true
+    fi
+  done
+  [ "$seen" = "true" ] || return 1
+  tmp="/data/local/tmp/chiribana-hma-remove.$$"
+  if ! awk -v pkg="$pkg" -v nextpkg="$nextpkg" '
+    { line = $0; sub(/\r$/, "", line); s = s line }
+    END {
+      start = index(s, "\"" pkg "\":{")
+      if (start == 0) exit 1
+      if (nextpkg != "") {
+        nxt = index(s, "\"" nextpkg "\":{")
+        if (nxt <= start) exit 1
+        printf "%s%s", substr(s, 1, start - 1), substr(s, nxt)
+      } else {
+        prefix = substr(s, 1, start - 1)
+        sub(/,$/, "", prefix)
+        printf "%s}}", prefix
+      }
+    }' "$config_file" > "$tmp"; then
+    rm -f "$tmp"
+    return 1
+  fi
+  if ! cat "$tmp" > "$config_file"; then
+    rm -f "$tmp"
+    return 1
+  fi
+  rm -f "$tmp"
+  return 0
+}
+
+emit_error() {
+  printf '{"apiVersion":%s,"ok":false,"error":{"code":"%s","message":"%s"}}\n' "$API_VERSION" "$1" "$2"
+}
+
+apps_list() {
+  packages=$(pm list packages 2>/dev/null | sed 's/^package://' | sort -u)
+  states=$(scope_packages)
+  values=$(printf '%s\n' "$packages" | awk 'BEGIN { printf "["; first = 1 } { if (first) first = 0; else printf ","; gsub(/\\/, "\\\\"); gsub(/"/, "\\\""); printf "\"%s\"", $0 } END { printf "]" }')
+  state_json=$(printf '%s\n' "$states" | awk 'BEGIN { printf "{"; first = 1 } { if ($0 == "") next; if (first) first = 0; else printf ","; gsub(/\\/, "\\\\"); gsub(/"/, "\\\""); printf "\"%s\":{\"enabled\":true}", $0 } END { printf "}" }')
+  printf '{"apiVersion":%s,"ok":true,"data":{"value":%s,"states":%s}}\n' "$API_VERSION" "$values" "$state_json"
+}
+
+scope_set() {
+  pkg=$3
+  enabled=$4
+  case "$pkg" in
+    ''|*[!A-Za-z0-9._-]*) emit_error "invalid_value" "invalid package"; return 1 ;;
+  esac
+  case "$enabled" in
+    true|false) ;;
+    *) emit_error "invalid_value" "expected boolean"; return 1 ;;
+  esac
+  case "$pkg" in
+    *.*) ;;
+    *) emit_error "invalid_value" "invalid package"; return 1 ;;
+  esac
+  config_file="$data_dir/config.json"
+  current=$(scope_packages)
+  present=false
+  if [ -n "$current" ] && printf '%s\n' "$current" | grep -Fqx "$pkg"; then
+    present=true
+  fi
+  if [ "$enabled" = "true" ] && [ "$present" = "false" ]; then
+    scope_add_object "$pkg" || { emit_error "write_failed" "failed to add scope"; return 1; }
+    chmod 600 "$config_file" 2>/dev/null
+  fi
+  if [ "$enabled" = "false" ] && [ "$present" = "true" ]; then
+    scope_remove_object "$pkg" || { emit_error "write_failed" "failed to remove scope"; return 1; }
+    chmod 600 "$config_file" 2>/dev/null
+  fi
+  printf '{"apiVersion":%s,"ok":true,"data":{"package":"%s","enabled":%s}}\n' "$API_VERSION" "$pkg" "$enabled"
+}
+
+case "$1:$2" in
+  apps:list)
+    data_dir=$(find_data_dir) || { emit_error "config_not_found" "HMA config directory was not found"; exit 1; }
+    config_file="$data_dir/config.json"
+    apps_list
+    ;;
+  hide.scope:set)
+    data_dir=$(find_data_dir) || { emit_error "config_not_found" "HMA config directory was not found"; exit 1; }
+    config_file="$data_dir/config.json"
+    scope_set "$1" "$2" "$3" "$4"
+    ;;
+  *)
+    emit_error "not_supported" "HMA provider method is not supported"
+    exit 1
+    ;;
+esac

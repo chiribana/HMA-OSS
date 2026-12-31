@@ -12,6 +12,11 @@
 
 # Generated files
 bin/
+
+# Chiribana module API asset (not a build output)
+!zygote/src/main/assets/bin/
+!zygote/src/main/assets/bin/chiribana-api
+!zygote/src/main/assets/bin/chiribana-provider
 gen/
 out/
 #  Uncomment the following line in case you need and you don't have the release build type files in your app
