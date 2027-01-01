@@ -1,16 +1,15 @@
 package org.frknkrc44.hma_oss.api
 
 import android.content.pm.ApplicationInfo
-import android.os.IBinder
 import icu.nullptr.hidemyapplist.common.AppPresets
 import icu.nullptr.hidemyapplist.common.JsonConfig
 import icu.nullptr.hidemyapplist.service.ConfigManager
 import icu.nullptr.hidemyapplist.service.ServiceClient
+import org.chiribana.api.native.ChiribanaNative
 import org.json.JSONArray
 import org.json.JSONObject
 
 object ChiribanaProvider {
-    private const val API_VERSION = 1
     private val serviceName: String
         get() = System.getenv("CHIRIBANA_PROVIDER_SERVICE") ?: "hma_oss_zygisk"
 
@@ -24,7 +23,7 @@ object ChiribanaProvider {
                 is IllegalArgumentException, is org.json.JSONException -> "invalid_value"
                 else -> "provider_failed"
             }
-            error(code, cause.message ?: cause.javaClass.simpleName)
+            ChiribanaNative.error(code, cause.message ?: cause.javaClass.simpleName)
         }
         println(output)
     }
@@ -37,27 +36,15 @@ object ChiribanaProvider {
         attachService()
         ConfigManager.init()
         val data = dispatch(capability, method, params)
-        return JSONObject()
-            .put("apiVersion", API_VERSION)
-            .put("ok", true)
-            .put("data", data ?: JSONObject.NULL)
-            .toString()
+        return ChiribanaNative.success(data)
     }
 
     private fun attachService() {
-        val manager = Class.forName("android.os.ServiceManager")
-        val binder = manager.getMethod("getService", String::class.java)
-            .invoke(null, serviceName) as? IBinder
+        val binder = ChiribanaNative.getService(serviceName)
             ?: throw IllegalStateException("HMA service binder is unavailable")
         ServiceClient.attachBinder(binder)
     }
 
-    private fun error(code: String, message: String): String =
-        JSONObject()
-            .put("apiVersion", API_VERSION)
-            .put("ok", false)
-            .put("error", JSONObject().put("code", code).put("message", message))
-            .toString()
 
     private fun dispatch(capability: String, method: String, params: List<String>): Any? {
         return when (capability) {

@@ -58,7 +58,6 @@ import org.frknkrc44.hma_oss.zygote.hook.SyncManagerHook
 import org.frknkrc44.hma_oss.zygote.hook.UsageStatsHook
 import org.frknkrc44.hma_oss.zygote.hook.ZygoteHook
 import org.frknkrc44.hma_oss.zygote.util.ActivityManagerUtils
-import org.frknkrc44.hma_oss.zygote.util.ChiribanaBridge
 import org.frknkrc44.hma_oss.zygote.util.Logcat.logD
 import org.frknkrc44.hma_oss.zygote.util.Logcat.logE
 import org.frknkrc44.hma_oss.zygote.util.Logcat.logI
@@ -654,7 +653,11 @@ class HMAService(val pms: IPackageManager, val pmn: Any?) : IHMAService.Stub() {
             dataHolder.clearUidCache()
 
             config.set(newConfig)
-            ChiribanaBridge.emitConfigChanged("manager")
+            org.chiribana.api.native.ChiribanaNative.emitEvent(
+                "hma_oss_zygisk",
+                "hma_oss_zygisk:config.changed",
+                "{\"section\":\"manager\"}",
+            )
 
             // remove filter counts for apps if they are not in config
             dataHolder.removeFilterCountsNotIn(newConfig.scope.keys)

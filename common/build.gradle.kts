@@ -12,6 +12,12 @@ val appVerCode = rootProject.extra["appVerCode"] as Int
 android {
     namespace = "$appPackageName.common"
 
+    sourceSets {
+        getByName("main") {
+            java.srcDir(rootProject.file("chiribana-api/android-sdk/src/main/java"))
+        }
+    }
+
     buildFeatures {
         aidl = true
         buildConfig = true

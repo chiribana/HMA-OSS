@@ -32,6 +32,13 @@ jobs:
           submodules: 'recursive'
           fetch-depth: 0
 
+      - name: Checkout Chiribana API SDK
+        uses: actions/checkout@v7
+        with:
+          repository: chiribana/Chiribana-API
+          ref: main
+          path: chiribana-api
+
       - name: Gradle wrapper validation
         uses: gradle/actions/wrapper-validation@v6
 
