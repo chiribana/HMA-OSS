@@ -414,10 +414,13 @@ object ChiribanaProvider {
 
     private fun backup(method: String, params: List<String>): Any {
         return when (method) {
-            "export" -> JSONObject().put("config", JSONObject(ConfigManager.getRawConfig(false).toString()))
+            "export" -> ChiribanaNative.backupEnvelope(
+                "hma_oss_zygisk",
+                JSONObject(ConfigManager.getRawConfig(false).toString()),
+            )
             "restore", "import" -> {
                 require(params.isNotEmpty()) { "backup config is required" }
-                ConfigManager.importConfig(params[0])
+                ConfigManager.importConfig(ChiribanaNative.unwrapBackup("hma_oss_zygisk", params[0]))
                 JSONObject().put("restored", true)
             }
             else -> throw IllegalArgumentException("unsupported backup method: $method")
