@@ -642,9 +642,7 @@ class HMAService(val pms: IPackageManager, val pmn: Any?) : IHMAService.Stub() {
             ensureFileIsRW(configFile, true)
             writtenByManager = true
 
-            val tempConfig = File("$configFile.tmp")
-            tempConfig.writeText(json)
-            if (!tempConfig.renameTo(configFile)) {
+            if (!org.chiribana.api.native.ChiribanaNative.atomicWrite(configFile, json)) {
                 logE(TAG) { "Sync config failed due to I/O issues, the old config remained active" }
                 return
             }
@@ -956,7 +954,7 @@ class HMAService(val pms: IPackageManager, val pmn: Any?) : IHMAService.Stub() {
 
         val loading = try {
             ensureFileIsRW(configFile, true)
-            val json = configFile.readText()
+            val json = org.chiribana.api.native.ChiribanaNative.readText(configFile)
             JsonConfig.parse(json)
         } catch (cause: Throwable) {
             logW(TAG, cause) { "Failed to parse config json, skip it" }
