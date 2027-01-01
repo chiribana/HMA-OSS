@@ -108,7 +108,9 @@
     "hma.rules": {
       "entry": "bin/chiribana-provider",
       "methods": [
-        "get"
+        "get",
+        "set",
+        "reset"
       ],
       "priority": 100
     },
@@ -131,14 +133,16 @@
     "hma.defaults": {
       "entry": "bin/chiribana-provider",
       "methods": [
-        "get"
+        "get",
+        "set"
       ],
       "priority": 100
     },
     "hma.hooks": {
       "entry": "bin/chiribana-provider",
       "methods": [
-        "list"
+        "list",
+        "set"
       ],
       "priority": 100
     },

@@ -16,7 +16,9 @@
       "description": "HMA 单应用规则",
       "authority": "hma_oss_zygisk",
       "methods": [
-        "get"
+        "get",
+        "set",
+        "reset"
       ]
     },
     {
@@ -51,7 +53,8 @@
       "description": "HMA 默认应用规则",
       "authority": "hma_oss_zygisk",
       "methods": [
-        "get"
+        "get",
+        "set"
       ]
     },
     {
@@ -59,7 +62,8 @@
       "description": "HMA Hook 开关",
       "authority": "hma_oss_zygisk",
       "methods": [
-        "list"
+        "list",
+        "set"
       ]
     },
     {
