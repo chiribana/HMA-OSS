@@ -28,7 +28,8 @@
       "methods": [
         "list",
         "get",
-        "save"
+        "save",
+        "delete"
       ]
     },
     {
@@ -38,7 +39,8 @@
       "methods": [
         "list",
         "get",
-        "save"
+        "save",
+        "delete"
       ]
     },
     {

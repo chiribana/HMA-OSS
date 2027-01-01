@@ -633,6 +633,115 @@ hma_settings_templates_save() {
   printf '{"apiVersion":%s,"ok":true,"data":{"name":"%s","template":%s},"events":[{"event":"hma_oss_zygisk:config.changed","payload":{"section":"settings-templates","name":"%s","generation":%s},"idempotencyKey":"hma-settings-template-%s-%s"}]}\n' "$API_VERSION" "$(json_escape "$name")" "$value" "$(json_escape "$name")" "$generation" "$(json_escape "$name")" "$generation"
 }
 
+json_remove() {
+  outer_key=$1
+  file=$2
+  inner_key=$3
+  awk -v outer_key="$outer_key" -v inner_key="$inner_key" '
+    function skip_ws(s, i, n, c) {
+      while (i <= n) {
+        c = substr(s, i, 1)
+        if (c == " " || c == "\t" || c == "\r" || c == "\n") i++
+        else break
+      }
+      return i
+    }
+    function read_value(s, i, n, c, j, depth, inq, esc) {
+      i = skip_ws(s, i, n)
+      if (i > n) return ""
+      c = substr(s, i, 1)
+      if (c == "\"") {
+        esc = 0
+        for (j = i + 1; j <= n; j++) {
+          c = substr(s, j, 1)
+          if (esc) esc = 0
+          else if (c == "\\") esc = 1
+          else if (c == "\"") return substr(s, i, j - i + 1)
+        }
+        return ""
+      }
+      if (c == "{" || c == "[") {
+        depth = 0
+        inq = 0
+        esc = 0
+        for (j = i; j <= n; j++) {
+          c = substr(s, j, 1)
+          if (inq) {
+            if (esc) esc = 0
+            else if (c == "\\") esc = 1
+            else if (c == "\"") inq = 0
+          } else {
+            if (c == "\"") inq = 1
+            else if (c == "{" || c == "[") depth++
+            else if (c == "}" || c == "]") {
+              depth--
+              if (depth == 0) return substr(s, i, j - i + 1)
+            }
+          }
+        }
+        return ""
+      }
+      for (j = i; j <= n; j++) {
+        c = substr(s, j, 1)
+        if (c == "," || c == "}" || c == "]" || c == " " || c == "\t" || c == "\r" || c == "\n")
+          return substr(s, i, j - i)
+      }
+      return substr(s, i)
+    }
+    BEGIN { s = "" }
+    { s = s $0 }
+    END {
+      n = length(s)
+      p = index(s, "\"" outer_key "\":")
+      if (p == 0) exit 2
+      i = skip_ws(s, p + length(outer_key) + 3, n)
+      outer = read_value(s, i, n)
+      if (outer == "" || substr(outer, 1, 1) != "{" || substr(outer, length(outer), 1) != "}") exit 2
+      kp = index(outer, "\"" inner_key "\":")
+      if (kp == 0) exit 2
+      vi = skip_ws(outer, kp + length(inner_key) + 3, length(outer))
+      val = read_value(outer, vi, length(outer))
+      if (val == "") exit 2
+      left = substr(outer, 1, kp - 1)
+      right = substr(outer, vi + length(val))
+      sub(/[ \t\r\n]+$/, "", left)
+      if (substr(left, length(left), 1) == ",") {
+        left = substr(left, 1, length(left) - 1)
+      } else {
+        sub(/^[ \t\r\n]*,?[ \t\r\n]*/, "", right)
+      }
+      new_outer = left right
+      print substr(s, 1, i - 1) new_outer substr(s, i + length(outer))
+    }
+  ' "$file"
+}
+
+hma_templates_delete() {
+  name=$1
+  [ -n "$name" ] || { emit_error "invalid_value" "template name is required"; return 1; }
+  new=$(json_remove templates "$config_file" "$name") || { emit_error "not_found" "template not found"; return 1; }
+  tmp="/data/local/tmp/chiribana-hma-template-delete.$$"
+  printf '%s' "$new" > "$tmp" || { rm -f "$tmp"; emit_error "write_failed" "failed to write temp config"; return 1; }
+  cat "$tmp" > "$config_file" || { rm -f "$tmp"; emit_error "write_failed" "failed to write config"; return 1; }
+  rm -f "$tmp"
+  chmod 600 "$config_file" 2>/dev/null
+  generation=$(date +%s)
+  printf '{"apiVersion":%s,"ok":true,"data":{"name":"%s","removed":true},"events":[{"event":"hma_oss_zygisk:config.changed","payload":{"section":"templates","name":"%s","generation":%s},"idempotencyKey":"hma-template-delete-%s-%s"}]}\n' "$API_VERSION" "$(json_escape "$name")" "$(json_escape "$name")" "$generation" "$(json_escape "$name")" "$generation"
+}
+
+hma_settings_templates_delete() {
+  name=$1
+  [ -n "$name" ] || { emit_error "invalid_value" "template name is required"; return 1; }
+  new=$(json_remove settingsTemplates "$config_file" "$name") || { emit_error "not_found" "settings template not found"; return 1; }
+  tmp="/data/local/tmp/chiribana-hma-settings-template-delete.$$"
+  printf '%s' "$new" > "$tmp" || { rm -f "$tmp"; emit_error "write_failed" "failed to write temp config"; return 1; }
+  cat "$tmp" > "$config_file" || { rm -f "$tmp"; emit_error "write_failed" "failed to write config"; return 1; }
+  rm -f "$tmp"
+  chmod 600 "$config_file" 2>/dev/null
+  generation=$(date +%s)
+  printf '{"apiVersion":%s,"ok":true,"data":{"name":"%s","removed":true},"events":[{"event":"hma_oss_zygisk:config.changed","payload":{"section":"settings-templates","name":"%s","generation":%s},"idempotencyKey":"hma-settings-template-delete-%s-%s"}]}\n' "$API_VERSION" "$(json_escape "$name")" "$(json_escape "$name")" "$generation" "$(json_escape "$name")" "$generation"
+}
+
 config_bool() {
   key=$1
   awk -v key="$key" '
@@ -862,6 +971,16 @@ case "$1:$2" in
     data_dir=$(find_data_dir) || { emit_error "config_not_found" "HMA config directory was not found"; exit 1; }
     config_file="$data_dir/config.json"
     hma_settings_templates_save "$3" "$4"
+    ;;
+  hma.templates:delete)
+    data_dir=$(find_data_dir) || { emit_error "config_not_found" "HMA config directory was not found"; exit 1; }
+    config_file="$data_dir/config.json"
+    hma_templates_delete "$3"
+    ;;
+  hma.settings-templates:delete)
+    data_dir=$(find_data_dir) || { emit_error "config_not_found" "HMA config directory was not found"; exit 1; }
+    config_file="$data_dir/config.json"
+    hma_settings_templates_delete "$3"
     ;;
   settings:values)
     data_dir=$(find_data_dir) || { emit_error "config_not_found" "HMA config directory was not found"; exit 1; }
