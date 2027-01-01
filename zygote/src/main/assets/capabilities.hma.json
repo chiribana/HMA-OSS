@@ -8,7 +8,8 @@
       "authority": "hma_oss_zygisk",
       "methods": [
         "list",
-        "get"
+        "get",
+        "set"
       ]
     },
     {
@@ -30,7 +31,9 @@
         "get",
         "save",
         "delete",
-        "apply"
+        "apply",
+        "unapply",
+        "rename"
       ]
     },
     {
@@ -42,7 +45,9 @@
         "get",
         "save",
         "delete",
-        "apply"
+        "apply",
+        "unapply",
+        "rename"
       ]
     },
     {
@@ -52,7 +57,8 @@
       "methods": [
         "list",
         "get",
-        "apply"
+        "apply",
+        "refresh"
       ]
     },
     {

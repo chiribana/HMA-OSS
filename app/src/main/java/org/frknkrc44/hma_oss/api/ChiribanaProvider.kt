@@ -11,7 +11,8 @@ import org.json.JSONObject
 
 object ChiribanaProvider {
     private const val API_VERSION = 1
-    private const val SERVICE_NAME = "hma_oss_zygisk"
+    private val serviceName: String
+        get() = System.getenv("CHIRIBANA_PROVIDER_SERVICE") ?: "hma_oss_zygisk"
 
     @JvmStatic
     fun main(args: Array<String>) {
@@ -46,7 +47,7 @@ object ChiribanaProvider {
     private fun attachService() {
         val manager = Class.forName("android.os.ServiceManager")
         val binder = manager.getMethod("getService", String::class.java)
-            .invoke(null, SERVICE_NAME) as? IBinder
+            .invoke(null, serviceName) as? IBinder
             ?: throw IllegalStateException("HMA service binder is unavailable")
         ServiceClient.attachBinder(binder)
     }
@@ -147,7 +148,7 @@ object ChiribanaProvider {
     private fun status(method: String): Any {
         require(method == "get") { "unsupported status method: $method" }
         return JSONObject()
-            .put("service", SERVICE_NAME)
+            .put("service", serviceName)
             .put("workMode", ServiceClient.getManagerWorkMode())
             .put("serviceVersion", ServiceClient.getServiceVersion())
             .put("serviceVersionName", ServiceClient.getServiceVersionName() ?: "")
@@ -193,6 +194,13 @@ object ChiribanaProvider {
             "get" -> {
                 val pkg = requirePackage(params)
                 JSONObject().put("package", pkg).put("enabled", scope.containsKey(pkg))
+            }
+            "set" -> {
+                require(params.size >= 2) { "package and enabled are required" }
+                val pkg = requirePackage(params)
+                val enabled = parseBoolean(params[1])
+                ConfigManager.setAppConfig(pkg, if (enabled) JsonConfig.AppConfig() else null)
+                JSONObject().put("package", pkg).put("enabled", enabled)
             }
             else -> throw IllegalArgumentException("unsupported hma.scope method: $method")
         }
@@ -249,6 +257,21 @@ object ChiribanaProvider {
                 ConfigManager.deleteTemplate(params[0])
                 JSONObject().put("name", params[0]).put("removed", true)
             }
+            "rename" -> {
+                require(params.size >= 2) { "old and new template names are required" }
+                require(ConfigManager.hasTemplate(params[0])) { "template not found: ${params[0]}" }
+                ConfigManager.renameTemplate(params[0], params[1])
+                JSONObject().put("from", params[0]).put("to", params[1])
+            }
+            "unapply" -> {
+                require(params.size >= 2) { "template name and package are required" }
+                val name = params[0]
+                val pkg = requirePackage(params.drop(1), 0)
+                val applied = ConfigManager.getTemplateAppliedAppList(name).toMutableSet()
+                applied.remove(pkg)
+                ConfigManager.updateTemplateAppliedApps(name, applied.toList())
+                JSONObject().put("template", name).put("package", pkg).put("applied", JSONArray(applied.toList()))
+            }
             "apply" -> {
                 require(params.size >= 2) { "template name and package are required" }
                 val name = params[0]
@@ -289,6 +312,21 @@ object ChiribanaProvider {
                 ConfigManager.deleteSettingTemplate(params[0])
                 JSONObject().put("name", params[0]).put("removed", true)
             }
+            "rename" -> {
+                require(params.size >= 2) { "old and new template names are required" }
+                require(ConfigManager.getSettingTemplateList().any { it.name == params[0] }) { "settings template not found: ${params[0]}" }
+                ConfigManager.renameSettingTemplate(params[0], params[1])
+                JSONObject().put("from", params[0]).put("to", params[1])
+            }
+            "unapply" -> {
+                require(params.size >= 2) { "template name and package are required" }
+                val name = params[0]
+                val pkg = requirePackage(params.drop(1), 0)
+                val applied = ConfigManager.getSettingTemplateAppliedAppList(name).toMutableSet()
+                applied.remove(pkg)
+                ConfigManager.updateSettingTemplateAppliedApps(name, applied.toList())
+                JSONObject().put("template", name).put("package", pkg).put("applied", JSONArray(applied.toList()))
+            }
             "apply" -> {
                 require(params.size >= 2) { "template name and package are required" }
                 val name = params[0]
@@ -326,6 +364,10 @@ object ChiribanaProvider {
                 app.applyPresets.add(name)
                 ConfigManager.setAppConfig(pkg, app)
                 JSONObject().put("preset", name).put("package", pkg).put("applied", JSONArray(app.applyPresets.toList()))
+            }
+            "refresh" -> {
+                ServiceClient.reloadPresetsFromScratch()
+                JSONObject().put("refreshed", true)
             }
             else -> throw IllegalArgumentException("unsupported hma.presets method: $method")
         }

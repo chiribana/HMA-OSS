@@ -13,7 +13,8 @@
       ],
       "transport": "app_process",
       "classpath": "manager.apk",
-      "class": "org.frknkrc44.hma_oss.api.ChiribanaProvider"
+      "class": "org.frknkrc44.hma_oss.api.ChiribanaProvider",
+      "binderService": "hma_oss_zygisk"
     },
     "settings": {
       "methods": [
@@ -80,7 +81,8 @@
       ],
       "transport": "app_process",
       "classpath": "manager.apk",
-      "class": "org.frknkrc44.hma_oss.api.ChiribanaProvider"
+      "class": "org.frknkrc44.hma_oss.api.ChiribanaProvider",
+      "binderService": "hma_oss_zygisk"
     },
     "status": {
       "methods": [
@@ -88,7 +90,8 @@
       ],
       "transport": "app_process",
       "classpath": "manager.apk",
-      "class": "org.frknkrc44.hma_oss.api.ChiribanaProvider"
+      "class": "org.frknkrc44.hma_oss.api.ChiribanaProvider",
+      "binderService": "hma_oss_zygisk"
     },
     "logs": {
       "methods": [
@@ -97,7 +100,8 @@
       ],
       "transport": "app_process",
       "classpath": "manager.apk",
-      "class": "org.frknkrc44.hma_oss.api.ChiribanaProvider"
+      "class": "org.frknkrc44.hma_oss.api.ChiribanaProvider",
+      "binderService": "hma_oss_zygisk"
     },
     "hide.scope": {
       "methods": [
@@ -105,17 +109,20 @@
       ],
       "transport": "app_process",
       "classpath": "manager.apk",
-      "class": "org.frknkrc44.hma_oss.api.ChiribanaProvider"
+      "class": "org.frknkrc44.hma_oss.api.ChiribanaProvider",
+      "binderService": "hma_oss_zygisk"
     },
     "hma.scope": {
       "methods": [
         "list",
-        "get"
+        "get",
+        "set"
       ],
       "priority": 100,
       "transport": "app_process",
       "classpath": "manager.apk",
-      "class": "org.frknkrc44.hma_oss.api.ChiribanaProvider"
+      "class": "org.frknkrc44.hma_oss.api.ChiribanaProvider",
+      "binderService": "hma_oss_zygisk"
     },
     "hma.rules": {
       "methods": [
@@ -126,7 +133,8 @@
       "priority": 100,
       "transport": "app_process",
       "classpath": "manager.apk",
-      "class": "org.frknkrc44.hma_oss.api.ChiribanaProvider"
+      "class": "org.frknkrc44.hma_oss.api.ChiribanaProvider",
+      "binderService": "hma_oss_zygisk"
     },
     "hma.templates": {
       "methods": [
@@ -134,12 +142,15 @@
         "get",
         "save",
         "delete",
-        "apply"
+        "apply",
+        "unapply",
+        "rename"
       ],
       "priority": 100,
       "transport": "app_process",
       "classpath": "manager.apk",
-      "class": "org.frknkrc44.hma_oss.api.ChiribanaProvider"
+      "class": "org.frknkrc44.hma_oss.api.ChiribanaProvider",
+      "binderService": "hma_oss_zygisk"
     },
     "hma.settings-templates": {
       "methods": [
@@ -147,12 +158,15 @@
         "get",
         "save",
         "delete",
-        "apply"
+        "apply",
+        "unapply",
+        "rename"
       ],
       "priority": 100,
       "transport": "app_process",
       "classpath": "manager.apk",
-      "class": "org.frknkrc44.hma_oss.api.ChiribanaProvider"
+      "class": "org.frknkrc44.hma_oss.api.ChiribanaProvider",
+      "binderService": "hma_oss_zygisk"
     },
     "hma.defaults": {
       "methods": [
@@ -162,7 +176,8 @@
       "priority": 100,
       "transport": "app_process",
       "classpath": "manager.apk",
-      "class": "org.frknkrc44.hma_oss.api.ChiribanaProvider"
+      "class": "org.frknkrc44.hma_oss.api.ChiribanaProvider",
+      "binderService": "hma_oss_zygisk"
     },
     "hma.hooks": {
       "methods": [
@@ -172,18 +187,21 @@
       "priority": 100,
       "transport": "app_process",
       "classpath": "manager.apk",
-      "class": "org.frknkrc44.hma_oss.api.ChiribanaProvider"
+      "class": "org.frknkrc44.hma_oss.api.ChiribanaProvider",
+      "binderService": "hma_oss_zygisk"
     },
     "hma.presets": {
       "methods": [
         "list",
         "get",
-        "apply"
+        "apply",
+        "refresh"
       ],
       "priority": 100,
       "transport": "app_process",
       "classpath": "manager.apk",
-      "class": "org.frknkrc44.hma_oss.api.ChiribanaProvider"
+      "class": "org.frknkrc44.hma_oss.api.ChiribanaProvider",
+      "binderService": "hma_oss_zygisk"
     },
     "hma.stats": {
       "methods": [
@@ -193,7 +211,8 @@
       "priority": 100,
       "transport": "app_process",
       "classpath": "manager.apk",
-      "class": "org.frknkrc44.hma_oss.api.ChiribanaProvider"
+      "class": "org.frknkrc44.hma_oss.api.ChiribanaProvider",
+      "binderService": "hma_oss_zygisk"
     },
     "hma.sync": {
       "methods": [
@@ -202,7 +221,8 @@
       "priority": 100,
       "transport": "app_process",
       "classpath": "manager.apk",
-      "class": "org.frknkrc44.hma_oss.api.ChiribanaProvider"
+      "class": "org.frknkrc44.hma_oss.api.ChiribanaProvider",
+      "binderService": "hma_oss_zygisk"
     },
     "backup": {
       "methods": [
@@ -212,7 +232,8 @@
       ],
       "transport": "app_process",
       "classpath": "manager.apk",
-      "class": "org.frknkrc44.hma_oss.api.ChiribanaProvider"
+      "class": "org.frknkrc44.hma_oss.api.ChiribanaProvider",
+      "binderService": "hma_oss_zygisk"
     }
   },
   "events": {
