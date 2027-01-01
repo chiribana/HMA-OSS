@@ -1,0 +1,74 @@
+{
+  "api": 1,
+  "domain": "hma",
+  "capabilities": [
+    {
+      "id": "hma.scope",
+      "description": "HMA 应用隐藏范围",
+      "authority": "hma_oss_zygisk",
+      "methods": [
+        "list",
+        "get"
+      ]
+    },
+    {
+      "id": "hma.rules",
+      "description": "HMA 单应用规则",
+      "authority": "hma_oss_zygisk",
+      "methods": [
+        "get"
+      ]
+    },
+    {
+      "id": "hma.templates",
+      "description": "HMA 应用模板",
+      "authority": "hma_oss_zygisk",
+      "methods": [
+        "list",
+        "get"
+      ]
+    },
+    {
+      "id": "hma.settings-templates",
+      "description": "HMA 设置模板",
+      "authority": "hma_oss_zygisk",
+      "methods": [
+        "list",
+        "get"
+      ]
+    },
+    {
+      "id": "hma.presets",
+      "description": "HMA 预设",
+      "authority": "hma_oss_zygisk",
+      "methods": [
+        "list",
+        "get"
+      ]
+    },
+    {
+      "id": "hma.defaults",
+      "description": "HMA 默认应用规则",
+      "authority": "hma_oss_zygisk",
+      "methods": [
+        "get"
+      ]
+    },
+    {
+      "id": "hma.hooks",
+      "description": "HMA Hook 开关",
+      "authority": "hma_oss_zygisk",
+      "methods": [
+        "list"
+      ]
+    },
+    {
+      "id": "hma.stats",
+      "description": "HMA 过滤统计",
+      "authority": "hma_oss_zygisk",
+      "methods": [
+        "get"
+      ]
+    }
+  ]
+}

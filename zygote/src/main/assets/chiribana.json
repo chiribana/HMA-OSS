@@ -112,5 +112,6 @@
       "hma_oss_zygisk:service.changed"
     ],
     "listens": []
-  }
+  },
+  "capabilityCatalog": "capabilities.hma.json"
 }
