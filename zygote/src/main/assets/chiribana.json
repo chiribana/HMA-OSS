@@ -7,14 +7,15 @@
   ],
   "provides": {
     "apps": {
-      "entry": "bin/chiribana-provider",
       "methods": [
         "list",
         "detail"
-      ]
+      ],
+      "transport": "app_process",
+      "classpath": "manager.apk",
+      "class": "org.frknkrc44.hma_oss.api.ChiribanaProvider"
     },
     "settings": {
-      "entry": "bin/chiribana-provider",
       "methods": [
         "values",
         "set"
@@ -76,46 +77,58 @@
           "group": "logging",
           "default": 512
         }
-      ]
+      ],
+      "transport": "app_process",
+      "classpath": "manager.apk",
+      "class": "org.frknkrc44.hma_oss.api.ChiribanaProvider"
     },
     "status": {
-      "entry": "bin/chiribana-provider",
       "methods": [
         "get"
-      ]
+      ],
+      "transport": "app_process",
+      "classpath": "manager.apk",
+      "class": "org.frknkrc44.hma_oss.api.ChiribanaProvider"
     },
     "logs": {
-      "entry": "bin/chiribana-provider",
       "methods": [
         "read",
         "clear"
-      ]
+      ],
+      "transport": "app_process",
+      "classpath": "manager.apk",
+      "class": "org.frknkrc44.hma_oss.api.ChiribanaProvider"
     },
     "hide.scope": {
-      "entry": "bin/chiribana-provider",
       "methods": [
         "set"
-      ]
+      ],
+      "transport": "app_process",
+      "classpath": "manager.apk",
+      "class": "org.frknkrc44.hma_oss.api.ChiribanaProvider"
     },
     "hma.scope": {
-      "entry": "bin/chiribana-provider",
       "methods": [
         "list",
         "get"
       ],
-      "priority": 100
+      "priority": 100,
+      "transport": "app_process",
+      "classpath": "manager.apk",
+      "class": "org.frknkrc44.hma_oss.api.ChiribanaProvider"
     },
     "hma.rules": {
-      "entry": "bin/chiribana-provider",
       "methods": [
         "get",
         "set",
         "reset"
       ],
-      "priority": 100
+      "priority": 100,
+      "transport": "app_process",
+      "classpath": "manager.apk",
+      "class": "org.frknkrc44.hma_oss.api.ChiribanaProvider"
     },
     "hma.templates": {
-      "entry": "bin/chiribana-provider",
       "methods": [
         "list",
         "get",
@@ -123,10 +136,12 @@
         "delete",
         "apply"
       ],
-      "priority": 100
+      "priority": 100,
+      "transport": "app_process",
+      "classpath": "manager.apk",
+      "class": "org.frknkrc44.hma_oss.api.ChiribanaProvider"
     },
     "hma.settings-templates": {
-      "entry": "bin/chiribana-provider",
       "methods": [
         "list",
         "get",
@@ -134,55 +149,70 @@
         "delete",
         "apply"
       ],
-      "priority": 100
+      "priority": 100,
+      "transport": "app_process",
+      "classpath": "manager.apk",
+      "class": "org.frknkrc44.hma_oss.api.ChiribanaProvider"
     },
     "hma.defaults": {
-      "entry": "bin/chiribana-provider",
       "methods": [
         "get",
         "set"
       ],
-      "priority": 100
+      "priority": 100,
+      "transport": "app_process",
+      "classpath": "manager.apk",
+      "class": "org.frknkrc44.hma_oss.api.ChiribanaProvider"
     },
     "hma.hooks": {
-      "entry": "bin/chiribana-provider",
       "methods": [
         "list",
         "set"
       ],
-      "priority": 100
+      "priority": 100,
+      "transport": "app_process",
+      "classpath": "manager.apk",
+      "class": "org.frknkrc44.hma_oss.api.ChiribanaProvider"
     },
     "hma.presets": {
-      "entry": "bin/chiribana-provider",
       "methods": [
         "list",
         "get",
         "apply"
       ],
-      "priority": 100
+      "priority": 100,
+      "transport": "app_process",
+      "classpath": "manager.apk",
+      "class": "org.frknkrc44.hma_oss.api.ChiribanaProvider"
     },
     "hma.stats": {
-      "entry": "bin/chiribana-provider",
       "methods": [
         "get",
         "clear"
       ],
-      "priority": 100
+      "priority": 100,
+      "transport": "app_process",
+      "classpath": "manager.apk",
+      "class": "org.frknkrc44.hma_oss.api.ChiribanaProvider"
     },
     "hma.sync": {
-      "entry": "bin/chiribana-provider",
       "methods": [
         "reload"
       ],
-      "priority": 100
+      "priority": 100,
+      "transport": "app_process",
+      "classpath": "manager.apk",
+      "class": "org.frknkrc44.hma_oss.api.ChiribanaProvider"
     },
     "backup": {
-      "entry": "bin/chiribana-provider",
       "methods": [
         "export",
         "restore",
         "import"
-      ]
+      ],
+      "transport": "app_process",
+      "classpath": "manager.apk",
+      "class": "org.frknkrc44.hma_oss.api.ChiribanaProvider"
     }
   },
   "events": {
