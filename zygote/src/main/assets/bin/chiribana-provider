@@ -182,6 +182,30 @@ scope_set() {
   printf '{"apiVersion":%s,"ok":true,"data":{"package":"%s","enabled":%s}}\n' "$API_VERSION" "$pkg" "$enabled"
 }
 
+hma_scope_list() {
+  packages=$(scope_packages 2>/dev/null)
+  if [ -n "$packages" ]; then
+    values=$(printf '%s\n' "$packages" | awk 'BEGIN { printf "["; first = 1 } { if (first) first = 0; else printf ","; gsub(/\\/, "\\\\"); gsub(/"/, "\\\""); printf "\"%s\"", $0 } END { printf "]" }')
+    count=$(printf '%s\n' "$packages" | awk 'NF { n++ } END { print n + 0 }')
+  else
+    values='[]'
+    count=0
+  fi
+  printf '{"apiVersion":%s,"ok":true,"data":{"packages":%s,"count":%s}}\n' "$API_VERSION" "$values" "$count"
+}
+
+hma_scope_get() {
+  pkg=$1
+  case "$pkg" in
+    ''|*[!A-Za-z0-9._-]*) emit_error "invalid_value" "invalid package"; return 1 ;;
+  esac
+  enabled=false
+  if printf '%s\n' "$(scope_packages 2>/dev/null)" | grep -Fqx "$pkg"; then
+    enabled=true
+  fi
+  printf '{"apiVersion":%s,"ok":true,"data":{"package":"%s","enabled":%s}}\n' "$API_VERSION" "$pkg" "$enabled"
+}
+
 config_bool() {
   key=$1
   awk -v key="$key" '
@@ -323,6 +347,16 @@ case "$1:$2" in
     data_dir=$(find_data_dir) || { emit_error "config_not_found" "HMA config directory was not found"; exit 1; }
     config_file="$data_dir/config.json"
     scope_set "$1" "$2" "$3" "$4"
+    ;;
+  hma.scope:list)
+    data_dir=$(find_data_dir) || { emit_error "config_not_found" "HMA config directory was not found"; exit 1; }
+    config_file="$data_dir/config.json"
+    hma_scope_list
+    ;;
+  hma.scope:get)
+    data_dir=$(find_data_dir) || { emit_error "config_not_found" "HMA config directory was not found"; exit 1; }
+    config_file="$data_dir/config.json"
+    hma_scope_get "$3"
     ;;
   settings:values)
     data_dir=$(find_data_dir) || { emit_error "config_not_found" "HMA config directory was not found"; exit 1; }

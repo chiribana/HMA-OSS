@@ -8,11 +8,17 @@
   "provides": {
     "apps": {
       "entry": "bin/chiribana-provider",
-      "methods": ["list", "detail"]
+      "methods": [
+        "list",
+        "detail"
+      ]
     },
     "settings": {
       "entry": "bin/chiribana-provider",
-      "methods": ["values", "set"],
+      "methods": [
+        "values",
+        "set"
+      ],
       "schema": [
         {
           "id": "forceMountData",
@@ -74,15 +80,37 @@
     },
     "status": {
       "entry": "bin/chiribana-provider",
-      "methods": ["get"]
+      "methods": [
+        "get"
+      ]
     },
     "logs": {
       "entry": "bin/chiribana-provider",
-      "methods": ["read", "clear"]
+      "methods": [
+        "read",
+        "clear"
+      ]
     },
     "hide.scope": {
       "entry": "bin/chiribana-provider",
-      "methods": ["set"]
+      "methods": [
+        "set"
+      ]
+    },
+    "hma.scope": {
+      "entry": "bin/chiribana-provider",
+      "methods": [
+        "list",
+        "get"
+      ],
+      "priority": 100
     }
+  },
+  "events": {
+    "emits": [
+      "hma_oss_zygisk:config.changed",
+      "hma_oss_zygisk:service.changed"
+    ],
+    "listens": []
   }
 }
