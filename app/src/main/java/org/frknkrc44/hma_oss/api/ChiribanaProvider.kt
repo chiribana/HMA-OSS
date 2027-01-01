@@ -409,6 +409,11 @@ object ChiribanaProvider {
         require(method == "reload") { "unsupported hma.sync method: $method" }
         ServiceClient.reloadPresetsFromScratch()
         ServiceClient.reloadConfigFromFile()
+        ChiribanaNative.emitEvent(
+            "hma_oss_zygisk",
+            "hma_oss_zygisk:service.changed",
+            "{\"reason\":\"reload\"}",
+        )
         return JSONObject().put("reloaded", true)
     }
 

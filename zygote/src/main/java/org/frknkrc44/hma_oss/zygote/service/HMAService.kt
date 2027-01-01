@@ -634,7 +634,11 @@ class HMAService(val pms: IPackageManager, val pmn: Any?) : IHMAService.Stub() {
         try {
             val newConfig = JsonConfig.parse(json)
             newConfig.cleanRemnantsFromConfig()
-            if (newConfig.configVersion != BuildConfig.CONFIG_VERSION) {
+            if (!org.chiribana.api.native.ChiribanaNative.versionMatches(
+                    newConfig.configVersion,
+                    BuildConfig.CONFIG_VERSION,
+                )
+            ) {
                 logW(TAG) { "Sync config: version mismatch, need reboot" }
                 return
             }
