@@ -207,6 +207,132 @@ hma_scope_get() {
   printf '{"apiVersion":%s,"ok":true,"data":{"package":"%s","enabled":%s}}\n' "$API_VERSION" "$pkg" "$enabled"
 }
 
+json_field() {
+  key=$1
+  file=$2
+  subkey=$3
+  awk -v key="$key" -v subkey="$subkey" '
+    function skip_ws(s, i, n, c) {
+      while (i <= n) {
+        c = substr(s, i, 1)
+        if (c == " " || c == "\t" || c == "\r" || c == "\n") i++
+        else break
+      }
+      return i
+    }
+    function read_value(s, i, n, c, j, depth, inq, esc) {
+      i = skip_ws(s, i, n)
+      if (i > n) return ""
+      c = substr(s, i, 1)
+      if (c == "\"") {
+        esc = 0
+        for (j = i + 1; j <= n; j++) {
+          c = substr(s, j, 1)
+          if (esc) esc = 0
+          else if (c == "\\") esc = 1
+          else if (c == "\"") return substr(s, i, j - i + 1)
+        }
+        return ""
+      }
+      if (c == "{" || c == "[") {
+        depth = 0
+        inq = 0
+        esc = 0
+        for (j = i; j <= n; j++) {
+          c = substr(s, j, 1)
+          if (inq) {
+            if (esc) esc = 0
+            else if (c == "\\") esc = 1
+            else if (c == "\"") inq = 0
+          } else {
+            if (c == "\"") inq = 1
+            else if (c == "{" || c == "[") depth++
+            else if (c == "}" || c == "]") {
+              depth--
+              if (depth == 0) return substr(s, i, j - i + 1)
+            }
+          }
+        }
+        return ""
+      }
+      for (j = i; j <= n; j++) {
+        c = substr(s, j, 1)
+        if (c == "," || c == "}" || c == "]" || c == " " || c == "\t" || c == "\r" || c == "\n")
+          return substr(s, i, j - i)
+      }
+      return substr(s, i)
+    }
+    function find_key(s, key, n, p) {
+      n = length(s)
+      p = index(s, "\"" key "\":")
+      if (p == 0) return ""
+      p += length(key) + 3
+      return read_value(s, p, n)
+    }
+    BEGIN { s = "" }
+    { s = s $0 }
+    END {
+      value = find_key(s, key)
+      if (subkey != "" && value != "") value = find_key(value, subkey)
+      print value
+    }
+  ' "$file"
+}
+
+json_escape() {
+  printf '%s' "$1" | awk 'BEGIN { ORS="" } { gsub(/\\/, "\\\\"); gsub(/"/, "\\\""); gsub(/\t/, "\\t"); gsub(/\r/, ""); gsub(/\n/, "\\n"); print }'
+}
+
+hma_rules_get() {
+  pkg=$1
+  case "$pkg" in
+    ''|*[!A-Za-z0-9._-]*) emit_error "invalid_value" "invalid package"; return 1 ;;
+  esac
+  value=$(json_field scope "$config_file" "$pkg")
+  [ -n "$value" ] || { emit_error "not_found" "app rule not found"; return 1; }
+  printf '{"apiVersion":%s,"ok":true,"data":{"package":"%s","config":%s}}\n' "$API_VERSION" "$pkg" "$value"
+}
+
+hma_templates_list() {
+  value=$(json_field templates "$config_file")
+  [ -n "$value" ] || value='{}'
+  printf '{"apiVersion":%s,"ok":true,"data":{"templates":%s}}\n' "$API_VERSION" "$value"
+}
+
+hma_templates_get() {
+  name=$1
+  [ -n "$name" ] || { emit_error "invalid_value" "template name is required"; return 1; }
+  value=$(json_field templates "$config_file" "$name")
+  [ -n "$value" ] || { emit_error "not_found" "template not found"; return 1; }
+  printf '{"apiVersion":%s,"ok":true,"data":{"name":"%s","template":%s}}\n' "$API_VERSION" "$(json_escape "$name")" "$value"
+}
+
+hma_settings_templates_list() {
+  value=$(json_field settingsTemplates "$config_file")
+  [ -n "$value" ] || value='{}'
+  printf '{"apiVersion":%s,"ok":true,"data":{"templates":%s}}\n' "$API_VERSION" "$value"
+}
+
+hma_settings_templates_get() {
+  name=$1
+  [ -n "$name" ] || { emit_error "invalid_value" "template name is required"; return 1; }
+  value=$(json_field settingsTemplates "$config_file" "$name")
+  [ -n "$value" ] || { emit_error "not_found" "settings template not found"; return 1; }
+  printf '{"apiVersion":%s,"ok":true,"data":{"name":"%s","template":%s}}\n' "$API_VERSION" "$(json_escape "$name")" "$value"
+}
+
+hma_defaults_get() {
+  value=$(json_field defaultConfig "$config_file")
+  [ -n "$value" ] || value='null'
+  printf '{"apiVersion":%s,"ok":true,"data":{"defaultConfig":%s}}\n' "$API_VERSION" "$value"
+}
+
+hma_hooks_list() {
+  value=$(json_field disabledHooks "$config_file")
+  [ -n "$value" ] || value='[]'
+  printf '{"apiVersion":%s,"ok":true,"data":{"disabledHooks":%s}}\n' "$API_VERSION" "$value"
+}
+
 config_bool() {
   key=$1
   awk -v key="$key" '
@@ -359,6 +485,41 @@ case "$1:$2" in
     data_dir=$(find_data_dir) || { emit_error "config_not_found" "HMA config directory was not found"; exit 1; }
     config_file="$data_dir/config.json"
     hma_scope_get "$3"
+    ;;
+  hma.rules:get)
+    data_dir=$(find_data_dir) || { emit_error "config_not_found" "HMA config directory was not found"; exit 1; }
+    config_file="$data_dir/config.json"
+    hma_rules_get "$3"
+    ;;
+  hma.templates:list)
+    data_dir=$(find_data_dir) || { emit_error "config_not_found" "HMA config directory was not found"; exit 1; }
+    config_file="$data_dir/config.json"
+    hma_templates_list
+    ;;
+  hma.templates:get)
+    data_dir=$(find_data_dir) || { emit_error "config_not_found" "HMA config directory was not found"; exit 1; }
+    config_file="$data_dir/config.json"
+    hma_templates_get "$3"
+    ;;
+  hma.settings-templates:list)
+    data_dir=$(find_data_dir) || { emit_error "config_not_found" "HMA config directory was not found"; exit 1; }
+    config_file="$data_dir/config.json"
+    hma_settings_templates_list
+    ;;
+  hma.settings-templates:get)
+    data_dir=$(find_data_dir) || { emit_error "config_not_found" "HMA config directory was not found"; exit 1; }
+    config_file="$data_dir/config.json"
+    hma_settings_templates_get "$3"
+    ;;
+  hma.defaults:get)
+    data_dir=$(find_data_dir) || { emit_error "config_not_found" "HMA config directory was not found"; exit 1; }
+    config_file="$data_dir/config.json"
+    hma_defaults_get
+    ;;
+  hma.hooks:list)
+    data_dir=$(find_data_dir) || { emit_error "config_not_found" "HMA config directory was not found"; exit 1; }
+    config_file="$data_dir/config.json"
+    hma_hooks_list
     ;;
   settings:values)
     data_dir=$(find_data_dir) || { emit_error "config_not_found" "HMA config directory was not found"; exit 1; }

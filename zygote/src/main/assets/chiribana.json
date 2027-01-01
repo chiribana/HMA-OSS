@@ -104,6 +104,43 @@
         "get"
       ],
       "priority": 100
+    },
+    "hma.rules": {
+      "entry": "bin/chiribana-provider",
+      "methods": [
+        "get"
+      ],
+      "priority": 100
+    },
+    "hma.templates": {
+      "entry": "bin/chiribana-provider",
+      "methods": [
+        "list",
+        "get"
+      ],
+      "priority": 100
+    },
+    "hma.settings-templates": {
+      "entry": "bin/chiribana-provider",
+      "methods": [
+        "list",
+        "get"
+      ],
+      "priority": 100
+    },
+    "hma.defaults": {
+      "entry": "bin/chiribana-provider",
+      "methods": [
+        "get"
+      ],
+      "priority": 100
+    },
+    "hma.hooks": {
+      "entry": "bin/chiribana-provider",
+      "methods": [
+        "list"
+      ],
+      "priority": 100
     }
   },
   "events": {
