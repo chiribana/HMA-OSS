@@ -41,8 +41,10 @@ jobs:
 
       - name: Vendor Chiribana API SDK
         run: |
-          mkdir -p common/src/main/java/org/chiribana/api/native
-          cp chiribana-api/android-sdk/src/main/java/org/chiribana/api/native/ChiribanaNative.kt common/src/main/java/org/chiribana/api/native/ChiribanaNative.kt
+          mkdir -p app/src/main/java/org/chiribana/api/native
+          mkdir -p zygote/src/main/java/org/chiribana/api/native
+          cp chiribana-api/android-sdk/src/main/java/org/chiribana/api/native/ChiribanaNative.kt app/src/main/java/org/chiribana/api/native/ChiribanaNative.kt
+          cp chiribana-api/android-sdk/src/main/java/org/chiribana/api/native/ChiribanaNative.kt zygote/src/main/java/org/chiribana/api/native/ChiribanaNative.kt
 
       - name: Gradle wrapper validation
         uses: gradle/actions/wrapper-validation@v6
