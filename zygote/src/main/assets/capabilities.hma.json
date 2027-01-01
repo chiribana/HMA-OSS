@@ -29,7 +29,8 @@
         "list",
         "get",
         "save",
-        "delete"
+        "delete",
+        "apply"
       ]
     },
     {
@@ -40,7 +41,8 @@
         "list",
         "get",
         "save",
-        "delete"
+        "delete",
+        "apply"
       ]
     },
     {

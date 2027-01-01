@@ -742,6 +742,57 @@ hma_settings_templates_delete() {
   printf '{"apiVersion":%s,"ok":true,"data":{"name":"%s","removed":true},"events":[{"event":"hma_oss_zygisk:config.changed","payload":{"section":"settings-templates","name":"%s","generation":%s},"idempotencyKey":"hma-settings-template-delete-%s-%s"}]}\n' "$API_VERSION" "$(json_escape "$name")" "$(json_escape "$name")" "$generation" "$(json_escape "$name")" "$generation"
 }
 
+hma_template_apply() {
+  template_map=$1
+  applied_key=$2
+  name=$3
+  pkg=$4
+  [ -n "$name" ] || { emit_error "invalid_value" "template name is required"; return 1; }
+  case "$pkg" in
+    ''|*[!A-Za-z0-9._-]*) emit_error "invalid_value" "invalid package"; return 1 ;;
+  esac
+  [ -n "$(json_field "$template_map" "$config_file" "$name")" ] || { emit_error "not_found" "template not found"; return 1; }
+  app=$(json_field scope "$config_file" "$pkg")
+  [ -n "$app" ] || { emit_error "not_found" "app rule not found"; return 1; }
+  tmp="/data/local/tmp/chiribana-hma-apply.$$"
+  printf '%s' "$app" > "$tmp" || { rm -f "$tmp"; emit_error "write_failed" "failed to write temp app config"; return 1; }
+  current=$(json_field "$applied_key" "$tmp")
+  rm -f "$tmp"
+  name_json=$(json_escape "$name")
+  if [ -n "$current" ]; then
+    if printf '%s' "$current" | grep -F "\"$name_json\"" >/dev/null 2>&1; then
+      applied="$current"
+    else
+      inner=${current#\[}
+      inner=${inner%\]}
+      if [ -z "$inner" ]; then
+        applied="[\"$name_json\"]"
+      else
+        applied="[$inner,\"$name_json\"]"
+      fi
+    fi
+  else
+    applied="[\"$name_json\"]"
+  fi
+  tmp="/data/local/tmp/chiribana-hma-apply.$$"
+  printf '%s' "$app" > "$tmp" || { rm -f "$tmp"; emit_error "write_failed" "failed to write temp app config"; return 1; }
+  if [ -z "$current" ]; then
+    rm -f "$tmp"
+    emit_error "not_found" "applied template list not found"
+    return 1
+  fi
+  app_new=$(json_replace "$applied_key" "$tmp" "$applied") || { rm -f "$tmp"; emit_error "write_failed" "failed to update applied templates"; return 1; }
+  rm -f "$tmp"
+  config_new=$(json_replace scope "$config_file" "$app_new" "$pkg") || { emit_error "write_failed" "failed to update scope"; return 1; }
+  tmp="/data/local/tmp/chiribana-hma-apply.$$"
+  printf '%s' "$config_new" > "$tmp" || { rm -f "$tmp"; emit_error "write_failed" "failed to write temp config"; return 1; }
+  cat "$tmp" > "$config_file" || { rm -f "$tmp"; emit_error "write_failed" "failed to write config"; return 1; }
+  rm -f "$tmp"
+  chmod 600 "$config_file" 2>/dev/null
+  generation=$(date +%s)
+  printf '{"apiVersion":%s,"ok":true,"data":{"template":"%s","package":"%s","applied":%s},"events":[{"event":"hma_oss_zygisk:config.changed","payload":{"section":"templates-apply","template":"%s","package":"%s","generation":%s},"idempotencyKey":"hma-apply-%s-%s-%s"}]}\n' "$API_VERSION" "$name_json" "$pkg" "$applied" "$name_json" "$pkg" "$generation" "$name_json" "$pkg" "$generation"
+}
+
 config_bool() {
   key=$1
   awk -v key="$key" '
@@ -981,6 +1032,16 @@ case "$1:$2" in
     data_dir=$(find_data_dir) || { emit_error "config_not_found" "HMA config directory was not found"; exit 1; }
     config_file="$data_dir/config.json"
     hma_settings_templates_delete "$3"
+    ;;
+  hma.templates:apply)
+    data_dir=$(find_data_dir) || { emit_error "config_not_found" "HMA config directory was not found"; exit 1; }
+    config_file="$data_dir/config.json"
+    hma_template_apply templates applyTemplates "$3" "$4"
+    ;;
+  hma.settings-templates:apply)
+    data_dir=$(find_data_dir) || { emit_error "config_not_found" "HMA config directory was not found"; exit 1; }
+    config_file="$data_dir/config.json"
+    hma_template_apply settingsTemplates applySettingTemplates "$3" "$4"
     ;;
   settings:values)
     data_dir=$(find_data_dir) || { emit_error "config_not_found" "HMA config directory was not found"; exit 1; }
