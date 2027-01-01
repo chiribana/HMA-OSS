@@ -118,7 +118,8 @@
       "entry": "bin/chiribana-provider",
       "methods": [
         "list",
-        "get"
+        "get",
+        "save"
       ],
       "priority": 100
     },
@@ -126,7 +127,8 @@
       "entry": "bin/chiribana-provider",
       "methods": [
         "list",
-        "get"
+        "get",
+        "save"
       ],
       "priority": 100
     },

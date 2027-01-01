@@ -513,6 +513,126 @@ hma_hooks_set() {
   printf '{"apiVersion":%s,"ok":true,"data":{"disabledHooks":%s},"events":[{"event":"hma_oss_zygisk:config.changed","payload":{"section":"hooks","generation":%s},"idempotencyKey":"hma-hooks-%s"}]}\n' "$API_VERSION" "$value" "$generation" "$generation"
 }
 
+json_add() {
+  outer_key=$1
+  file=$2
+  inner_key=$3
+  new_value=$4
+  awk -v outer_key="$outer_key" -v inner_key="$inner_key" -v new_value="$new_value" '
+    function skip_ws(s, i, n, c) {
+      while (i <= n) {
+        c = substr(s, i, 1)
+        if (c == " " || c == "\t" || c == "\r" || c == "\n") i++
+        else break
+      }
+      return i
+    }
+    function read_value(s, i, n, c, j, depth, inq, esc) {
+      i = skip_ws(s, i, n)
+      if (i > n) return ""
+      c = substr(s, i, 1)
+      if (c == "\"") {
+        esc = 0
+        for (j = i + 1; j <= n; j++) {
+          c = substr(s, j, 1)
+          if (esc) esc = 0
+          else if (c == "\\") esc = 1
+          else if (c == "\"") return substr(s, i, j - i + 1)
+        }
+        return ""
+      }
+      if (c == "{" || c == "[") {
+        depth = 0
+        inq = 0
+        esc = 0
+        for (j = i; j <= n; j++) {
+          c = substr(s, j, 1)
+          if (inq) {
+            if (esc) esc = 0
+            else if (c == "\\") esc = 1
+            else if (c == "\"") inq = 0
+          } else {
+            if (c == "\"") inq = 1
+            else if (c == "{" || c == "[") depth++
+            else if (c == "}" || c == "]") {
+              depth--
+              if (depth == 0) return substr(s, i, j - i + 1)
+            }
+          }
+        }
+        return ""
+      }
+      for (j = i; j <= n; j++) {
+        c = substr(s, j, 1)
+        if (c == "," || c == "}" || c == "]" || c == " " || c == "\t" || c == "\r" || c == "\n")
+          return substr(s, i, j - i)
+      }
+      return substr(s, i)
+    }
+    BEGIN { s = "" }
+    { s = s $0 }
+    END {
+      n = length(s)
+      p = index(s, "\"" outer_key "\":")
+      if (p == 0) exit 2
+      i = skip_ws(s, p + length(outer_key) + 3, n)
+      outer = read_value(s, i, n)
+      if (outer == "" || substr(outer, 1, 1) != "{" || substr(outer, length(outer), 1) != "}") exit 2
+      inner = substr(outer, 2, length(outer) - 2)
+      if (inner ~ /^[ \t\r\n]*$/) new_inner = "\"" inner_key "\":" new_value
+      else new_inner = inner "," "\"" inner_key "\":" new_value
+      new_outer = "{" new_inner "}"
+      print substr(s, 1, i - 1) new_outer substr(s, i + length(outer))
+    }
+  ' "$file"
+}
+
+hma_templates_save() {
+  name=$1
+  value=$2
+  [ -n "$name" ] || { emit_error "invalid_value" "template name is required"; return 1; }
+  case "$value" in
+    '{'*) ;;
+    *) emit_error "invalid_value" "template must be an object"; return 1 ;;
+  esac
+  current=$(json_field templates "$config_file" "$name")
+  if [ -n "$current" ]; then
+    new=$(json_replace templates "$config_file" "$value" "$name") || { emit_error "write_failed" "failed to replace template"; return 1; }
+  else
+    new=$(json_add templates "$config_file" "$name" "$value") || { emit_error "write_failed" "failed to add template"; return 1; }
+  fi
+  tmp="/data/local/tmp/chiribana-hma-template.$$"
+  printf '%s' "$new" > "$tmp" || { rm -f "$tmp"; emit_error "write_failed" "failed to write temp config"; return 1; }
+  cat "$tmp" > "$config_file" || { rm -f "$tmp"; emit_error "write_failed" "failed to write config"; return 1; }
+  rm -f "$tmp"
+  chmod 600 "$config_file" 2>/dev/null
+  generation=$(date +%s)
+  printf '{"apiVersion":%s,"ok":true,"data":{"name":"%s","template":%s},"events":[{"event":"hma_oss_zygisk:config.changed","payload":{"section":"templates","name":"%s","generation":%s},"idempotencyKey":"hma-template-%s-%s"}]}\n' "$API_VERSION" "$(json_escape "$name")" "$value" "$(json_escape "$name")" "$generation" "$(json_escape "$name")" "$generation"
+}
+
+hma_settings_templates_save() {
+  name=$1
+  value=$2
+  [ -n "$name" ] || { emit_error "invalid_value" "template name is required"; return 1; }
+  case "$value" in
+    '{'*) ;;
+    *) emit_error "invalid_value" "template must be an object"; return 1 ;;
+  esac
+  current=$(json_field settingsTemplates "$config_file" "$name")
+  if [ -n "$current" ]; then
+    new=$(json_replace settingsTemplates "$config_file" "$value" "$name") || { emit_error "write_failed" "failed to replace settings template"; return 1; }
+  else
+    new=$(json_add settingsTemplates "$config_file" "$name" "$value") || { emit_error "write_failed" "failed to add settings template"; return 1; }
+  fi
+  tmp="/data/local/tmp/chiribana-hma-settings-template.$$"
+  printf '%s' "$new" > "$tmp" || { rm -f "$tmp"; emit_error "write_failed" "failed to write temp config"; return 1; }
+  cat "$tmp" > "$config_file" || { rm -f "$tmp"; emit_error "write_failed" "failed to write config"; return 1; }
+  rm -f "$tmp"
+  chmod 600 "$config_file" 2>/dev/null
+  generation=$(date +%s)
+  printf '{"apiVersion":%s,"ok":true,"data":{"name":"%s","template":%s},"events":[{"event":"hma_oss_zygisk:config.changed","payload":{"section":"settings-templates","name":"%s","generation":%s},"idempotencyKey":"hma-settings-template-%s-%s"}]}\n' "$API_VERSION" "$(json_escape "$name")" "$value" "$(json_escape "$name")" "$generation" "$(json_escape "$name")" "$generation"
+}
+
 config_bool() {
   key=$1
   awk -v key="$key" '
@@ -732,6 +852,16 @@ case "$1:$2" in
     data_dir=$(find_data_dir) || { emit_error "config_not_found" "HMA config directory was not found"; exit 1; }
     config_file="$data_dir/config.json"
     hma_hooks_set "$3"
+    ;;
+  hma.templates:save)
+    data_dir=$(find_data_dir) || { emit_error "config_not_found" "HMA config directory was not found"; exit 1; }
+    config_file="$data_dir/config.json"
+    hma_templates_save "$3" "$4"
+    ;;
+  hma.settings-templates:save)
+    data_dir=$(find_data_dir) || { emit_error "config_not_found" "HMA config directory was not found"; exit 1; }
+    config_file="$data_dir/config.json"
+    hma_settings_templates_save "$3" "$4"
     ;;
   settings:values)
     data_dir=$(find_data_dir) || { emit_error "config_not_found" "HMA config directory was not found"; exit 1; }

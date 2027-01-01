@@ -27,7 +27,8 @@
       "authority": "hma_oss_zygisk",
       "methods": [
         "list",
-        "get"
+        "get",
+        "save"
       ]
     },
     {
@@ -36,7 +37,8 @@
       "authority": "hma_oss_zygisk",
       "methods": [
         "list",
-        "get"
+        "get",
+        "save"
       ]
     },
     {
