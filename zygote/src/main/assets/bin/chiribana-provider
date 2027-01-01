@@ -747,11 +747,12 @@ hma_template_apply() {
   applied_key=$2
   name=$3
   pkg=$4
+  template_file=${5:-$config_file}
   [ -n "$name" ] || { emit_error "invalid_value" "template name is required"; return 1; }
   case "$pkg" in
     ''|*[!A-Za-z0-9._-]*) emit_error "invalid_value" "invalid package"; return 1 ;;
   esac
-  [ -n "$(json_field "$template_map" "$config_file" "$name")" ] || { emit_error "not_found" "template not found"; return 1; }
+  [ -n "$(json_field "$template_map" "$template_file" "$name")" ] || { emit_error "not_found" "template not found"; return 1; }
   app=$(json_field scope "$config_file" "$pkg")
   [ -n "$app" ] || { emit_error "not_found" "app rule not found"; return 1; }
   tmp="/data/local/tmp/chiribana-hma-apply.$$"
@@ -791,6 +792,50 @@ hma_template_apply() {
   chmod 600 "$config_file" 2>/dev/null
   generation=$(date +%s)
   printf '{"apiVersion":%s,"ok":true,"data":{"template":"%s","package":"%s","applied":%s},"events":[{"event":"hma_oss_zygisk:config.changed","payload":{"section":"templates-apply","template":"%s","package":"%s","generation":%s},"idempotencyKey":"hma-apply-%s-%s-%s"}]}\n' "$API_VERSION" "$name_json" "$pkg" "$applied" "$name_json" "$pkg" "$generation" "$name_json" "$pkg" "$generation"
+}
+
+hma_presets_apply() {
+  name=$1
+  pkg=$2
+  [ -n "$name" ] || { emit_error "invalid_value" "preset name is required"; return 1; }
+  preset_file="$data_dir/preset_cache_v2.json"
+  [ -f "$preset_file" ] || { emit_error "not_found" "preset cache not found"; return 1; }
+  hma_template_apply cache applyPresets "$name" "$pkg" "$preset_file"
+}
+
+hma_sync_reload() {
+  [ -f "$config_file" ] || { emit_error "config_not_found" "HMA config file not found"; return 1; }
+  touch "$config_file" 2>/dev/null || { emit_error "write_failed" "failed to touch config"; return 1; }
+  generation=$(date +%s)
+  printf '{"apiVersion":%s,"ok":true,"data":{"reloaded":true},"events":[{"event":"hma_oss_zygisk:service.changed","payload":{"generation":%s,"reason":"reload"},"idempotencyKey":"hma-reload-%s"}]}\n' "$API_VERSION" "$generation" "$generation"
+}
+
+hma_stats_clear() {
+  file="$data_dir/filter_count.json"
+  printf '{}' > "$file" 2>/dev/null || { emit_error "write_failed" "failed to clear stats"; return 1; }
+  chmod 600 "$file" 2>/dev/null
+  printf '{"apiVersion":%s,"ok":true,"data":{"cleared":true}}\n' "$API_VERSION"
+}
+
+backup_export() {
+  value=$(tr -d '\r\n' < "$config_file" 2>/dev/null)
+  [ -n "$value" ] || { emit_error "not_found" "HMA config not found"; return 1; }
+  printf '{"apiVersion":%s,"ok":true,"data":{"config":%s}}\n' "$API_VERSION" "$value"
+}
+
+backup_restore() {
+  value=$1
+  case "$value" in
+    '{'*'}') ;;
+    *) emit_error "invalid_value" "backup config must be an object"; return 1 ;;
+  esac
+  tmp="/data/local/tmp/chiribana-hma-backup.$$"
+  printf '%s' "$value" > "$tmp" || { rm -f "$tmp"; emit_error "write_failed" "failed to write temp config"; return 1; }
+  cat "$tmp" > "$config_file" || { rm -f "$tmp"; emit_error "write_failed" "failed to write config"; return 1; }
+  rm -f "$tmp"
+  chmod 600 "$config_file" 2>/dev/null
+  generation=$(date +%s)
+  printf '{"apiVersion":%s,"ok":true,"data":{"restored":true},"events":[{"event":"hma_oss_zygisk:config.changed","payload":{"section":"backup","generation":%s},"idempotencyKey":"hma-backup-%s"}]}\n' "$API_VERSION" "$generation" "$generation"
 }
 
 config_bool() {
@@ -1042,6 +1087,30 @@ case "$1:$2" in
     data_dir=$(find_data_dir) || { emit_error "config_not_found" "HMA config directory was not found"; exit 1; }
     config_file="$data_dir/config.json"
     hma_template_apply settingsTemplates applySettingTemplates "$3" "$4"
+    ;;
+  hma.presets:apply)
+    data_dir=$(find_data_dir) || { emit_error "config_not_found" "HMA config directory was not found"; exit 1; }
+    config_file="$data_dir/config.json"
+    hma_presets_apply "$3" "$4"
+    ;;
+  hma.sync:reload)
+    data_dir=$(find_data_dir) || { emit_error "config_not_found" "HMA config directory was not found"; exit 1; }
+    config_file="$data_dir/config.json"
+    hma_sync_reload
+    ;;
+  hma.stats:clear)
+    data_dir=$(find_data_dir) || { emit_error "config_not_found" "HMA config directory was not found"; exit 1; }
+    hma_stats_clear
+    ;;
+  backup:export)
+    data_dir=$(find_data_dir) || { emit_error "config_not_found" "HMA config directory was not found"; exit 1; }
+    config_file="$data_dir/config.json"
+    backup_export
+    ;;
+  backup:restore|backup:import)
+    data_dir=$(find_data_dir) || { emit_error "config_not_found" "HMA config directory was not found"; exit 1; }
+    config_file="$data_dir/config.json"
+    backup_restore "$3"
     ;;
   settings:values)
     data_dir=$(find_data_dir) || { emit_error "config_not_found" "HMA config directory was not found"; exit 1; }

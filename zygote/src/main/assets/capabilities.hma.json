@@ -51,7 +51,8 @@
       "authority": "hma_oss_zygisk",
       "methods": [
         "list",
-        "get"
+        "get",
+        "apply"
       ]
     },
     {
@@ -77,7 +78,16 @@
       "description": "HMA 过滤统计",
       "authority": "hma_oss_zygisk",
       "methods": [
-        "get"
+        "get",
+        "clear"
+      ]
+    },
+    {
+      "id": "hma.sync",
+      "description": "HMA 服务同步与重载",
+      "authority": "hma_oss_zygisk",
+      "methods": [
+        "reload"
       ]
     }
   ]

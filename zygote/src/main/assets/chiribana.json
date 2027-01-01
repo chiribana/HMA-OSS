@@ -156,16 +156,33 @@
       "entry": "bin/chiribana-provider",
       "methods": [
         "list",
-        "get"
+        "get",
+        "apply"
       ],
       "priority": 100
     },
     "hma.stats": {
       "entry": "bin/chiribana-provider",
       "methods": [
-        "get"
+        "get",
+        "clear"
       ],
       "priority": 100
+    },
+    "hma.sync": {
+      "entry": "bin/chiribana-provider",
+      "methods": [
+        "reload"
+      ],
+      "priority": 100
+    },
+    "backup": {
+      "entry": "bin/chiribana-provider",
+      "methods": [
+        "export",
+        "restore",
+        "import"
+      ]
     }
   },
   "events": {
