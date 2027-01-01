@@ -2,9 +2,13 @@
   "api": 1,
   "id": "hma_oss_zygisk",
   "name": "HMA-OSS Zygisk",
+  "imports": {},
   "groups": [
     "chiribana:group.hide"
   ],
+  "zygisk": {
+    "claims": [{"process": "system_server", "target": "package-manager"}]
+  },
   "provides": {
     "apps": {
       "methods": [
@@ -17,6 +21,10 @@
       "binderService": "hma_oss_zygisk"
     },
     "settings": {
+      "contracts": {
+        "values": {"args": [], "result": "object"}
+      },
+      "transactionKeys": ["detailLog", "errorOnlyLog", "maxLogSize"],
       "methods": [
         "values",
         "set"
@@ -73,7 +81,9 @@
         },
         {
           "id": "maxLogSize",
-          "type": "number",
+          "type": "integer",
+          "min": 0,
+          "max": 2147483647,
           "label": "最大日志大小（KB）",
           "group": "logging",
           "default": 512
@@ -85,6 +95,9 @@
       "binderService": "hma_oss_zygisk"
     },
     "status": {
+      "version": "1.0.0",
+      "contracts": {"get": "status.get.v1"},
+      "queries": ["get"],
       "methods": [
         "get"
       ],
@@ -94,6 +107,11 @@
       "binderService": "hma_oss_zygisk"
     },
     "logs": {
+      "version": "1.0.0",
+      "extendedContracts": {
+        "read": "logs.read.text.v1",
+        "clear": {"args": [], "resultOnly": true, "result": "object", "required": {"cleared": "boolean"}}
+      },
       "methods": [
         "read",
         "clear"
@@ -105,6 +123,8 @@
     },
     "hide.scope": {
       "methods": [
+        "list",
+        "get",
         "set"
       ],
       "transport": "app_process",
@@ -214,7 +234,28 @@
       "class": "org.frknkrc44.hma_oss.api.ChiribanaProvider",
       "binderService": "hma_oss_zygisk"
     },
+    "service": {
+      "moduleOnly": true,
+      "methods": ["reload"],
+      "timeoutMs": 60000,
+      "transport": "app_process",
+      "classpath": "manager.apk",
+      "class": "org.frknkrc44.hma_oss.api.ChiribanaProvider",
+      "binderService": "hma_oss_zygisk"
+    },
+    "metrics": {
+      "version": "1.0.0",
+      "contracts": {"get": "metrics.get.v1"},
+      "moduleOnly": true,
+      "methods": ["get"],
+      "queries": ["get"],
+      "transport": "app_process",
+      "classpath": "manager.apk",
+      "class": "org.frknkrc44.hma_oss.api.ChiribanaProvider",
+      "binderService": "hma_oss_zygisk"
+    },
     "hma.sync": {
+      "timeoutMs": 60000,
       "methods": [
         "reload"
       ],
@@ -225,6 +266,7 @@
       "binderService": "hma_oss_zygisk"
     },
     "backup": {
+      "extendedContracts": {"export": "backup.export.envelope.v1"},
       "methods": [
         "export",
         "restore",

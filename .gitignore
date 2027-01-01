@@ -93,3 +93,7 @@ xposed/
 
 # ide files
 .vscode/
+
+# SDK sources supplied by the build workflow
+/app/src/main/java/org/chiribana/api/native/ChiribanaNative.kt
+/zygote/src/main/java/org/chiribana/api/native/ChiribanaNative.kt

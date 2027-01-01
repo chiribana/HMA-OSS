@@ -25,7 +25,7 @@ object ChiribanaProvider {
             }
             ChiribanaNative.error(code, cause.message ?: cause.javaClass.simpleName)
         }
-        println(output)
+        ChiribanaNative.finishProvider(output)
     }
 
     private fun run(args: Array<String>): String {
@@ -36,6 +36,10 @@ object ChiribanaProvider {
         attachService()
         ConfigManager.init()
         val data = dispatch(capability, method, params)
+        if (capability == "service" || capability == "hma.sync") {
+            val source = System.getenv("CHIRIBANA_MODULE_ID") ?: "hma_oss_zygisk"
+            return ChiribanaNative.successWithEvent(data, "$source:service.changed", JSONObject().put("reason", "reload"))
+        }
         return ChiribanaNative.success(data)
     }
 
@@ -52,8 +56,7 @@ object ChiribanaProvider {
             "settings" -> settings(method, params)
             "status" -> status(method)
             "logs" -> logs(method)
-            "hide.scope" -> hideScope(method, params)
-            "hma.scope" -> hmaScope(method, params)
+            "hide.scope", "hma.scope" -> hmaScope(method, params)
             "hma.rules" -> hmaRules(method, params)
             "hma.templates" -> hmaTemplates(method, params)
             "hma.settings-templates" -> hmaSettingsTemplates(method, params)
@@ -61,7 +64,11 @@ object ChiribanaProvider {
             "hma.defaults" -> hmaDefaults(method, params)
             "hma.hooks" -> hmaHooks(method, params)
             "hma.stats" -> hmaStats(method)
-            "hma.sync" -> hmaSync(method)
+            "metrics" -> {
+                require(method == "get") { "unsupported metrics method: $method" }
+                hmaStats(method)
+            }
+            "service", "hma.sync" -> hmaSync(method)
             "backup" -> backup(method, params)
             else -> throw NoSuchElementException("unknown capability: $capability")
         }
@@ -145,12 +152,7 @@ object ChiribanaProvider {
     private fun logs(method: String): Any {
         return when (method) {
             "read" -> {
-                val value = ServiceClient.logs
-                JSONObject()
-                    .put("value", value)
-                    .put("size", value.toByteArray(Charsets.UTF_8).size)
-                    .put("lines", value.lines().size)
-                    .put("truncated", false)
+                ChiribanaNative.textLog(ServiceClient.logs)
             }
             "clear" -> {
                 ServiceClient.clearLogs()
@@ -158,15 +160,6 @@ object ChiribanaProvider {
             }
             else -> throw IllegalArgumentException("unsupported logs method: $method")
         }
-    }
-
-    private fun hideScope(method: String, params: List<String>): Any {
-        require(method == "set") { "unsupported hide.scope method: $method" }
-        require(params.size >= 2) { "package and enabled are required" }
-        val pkg = requirePackage(params)
-        val enabled = parseBoolean(params[1])
-        ConfigManager.setAppConfig(pkg, if (enabled) JsonConfig.AppConfig() else null)
-        return JSONObject().put("package", pkg).put("enabled", enabled)
     }
 
     private fun hmaScope(method: String, params: List<String>): Any {
@@ -409,11 +402,6 @@ object ChiribanaProvider {
         require(method == "reload") { "unsupported hma.sync method: $method" }
         ServiceClient.reloadPresetsFromScratch()
         ServiceClient.reloadConfigFromFile()
-        ChiribanaNative.emitEvent(
-            "hma_oss_zygisk",
-            "hma_oss_zygisk:service.changed",
-            "{\"reason\":\"reload\"}",
-        )
         return JSONObject().put("reloaded", true)
     }
 
