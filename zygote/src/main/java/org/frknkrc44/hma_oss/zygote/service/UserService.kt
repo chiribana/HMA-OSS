@@ -4,6 +4,7 @@ import android.content.AttributionSource
 import android.content.pm.IPackageManager
 import android.os.Build
 import android.os.Bundle
+import android.os.IBinder
 import icu.nullptr.hidemyapplist.common.Constants.PROVIDER_AUTHORITY
 import icu.nullptr.hidemyapplist.common.Utils.getUserFromCallingUid
 import org.frknkrc44.hma_oss.common.BuildConfig
@@ -72,7 +73,18 @@ object UserService {
 
         logI(TAG) { "Registered observer" }
 
-        HMAService(pms, pmn)
+        val hmaService = HMAService(pms, pmn)
+        runCatching {
+            val manager = Class.forName("android.os.ServiceManager")
+            val addService = manager.getMethod(
+                "addService",
+                String::class.java,
+                IBinder::class.java,
+            )
+            addService.invoke(null, "hma_oss_zygisk", hmaService)
+        }.onFailure {
+            logE(TAG, it) { "Failed to publish HMAService binder" }
+        }
     }
 
     private fun getActMgrField(name: String) = getStaticIntField(

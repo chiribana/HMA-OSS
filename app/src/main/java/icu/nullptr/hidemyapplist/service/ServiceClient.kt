@@ -31,12 +31,33 @@ object ServiceClient : IHMAService, IBinder.DeathRecipient {
 
     fun linkService(provider: ServiceProvider, binder: IBinder) {
         this.provider = provider
+        attachBinder(binder)
+    }
+
+    fun attachBinder(binder: IBinder) {
         service = Proxy.newProxyInstance(
             javaClass.classLoader,
             arrayOf(IHMAService::class.java),
             ServiceProxy(IHMAService.Stub.asInterface(binder))
         ) as IHMAService
-        binder.linkToDeath(this, 0)
+        runCatching { binder.linkToDeath(this, 0) }
+    }
+
+    private fun writeConfigDirect(text: String) {
+        val pipe = ParcelFileDescriptor.createPipe()
+        val read = pipe[0]
+        val write = pipe[1]
+        Thread {
+            try {
+                ParcelFileDescriptor.AutoCloseOutputStream(write).use { output ->
+                    output.write(text.toByteArray(Charsets.UTF_8))
+                    output.flush()
+                }
+            } catch (cause: Throwable) {
+                Log.e(TAG, "Failed to write config pipe", cause)
+            }
+        }.start()
+        writeFD(Constants.PARCEL_TYPE_CONFIG, read)
     }
 
     override fun binderDied() {
@@ -71,10 +92,11 @@ object ServiceClient : IHMAService, IBinder.DeathRecipient {
             val descriptor = service?.readFD(Constants.PARCEL_TYPE_CONFIG) ?: return "{}"
             return readFromPipe(descriptor)
         }
-        set(text) = writeFD(
-            Constants.PARCEL_TYPE_CONFIG,
-            writeIntoPipe(provider ?: return, text),
-        )
+        set(text) {
+            val currentProvider = provider
+            if (currentProvider == null) writeConfigDirect(text)
+            else writeFD(Constants.PARCEL_TYPE_CONFIG, writeIntoPipe(currentProvider, text))
+        }
 
     fun forceStop(packageName: String) {
         forceStop(packageName, 0)

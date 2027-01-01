@@ -96,6 +96,10 @@ data class JsonConfig(
         val appList: Set<String>
     ) {
         override fun toString() = encoder.encodeToString(this)
+
+        companion object {
+            fun parse(json: String) = encoder.decodeFromString<Template>(json)
+        }
     }
 
     @Serializable
@@ -113,6 +117,10 @@ data class JsonConfig(
         val size get() = settingsList.size
 
         override fun toString() = encoder.encodeToString(this)
+
+        companion object {
+            fun parse(json: String) = encoder.decodeFromString<SettingsTemplate>(json)
+        }
     }
 
     @Serializable
