@@ -333,6 +333,36 @@ hma_hooks_list() {
   printf '{"apiVersion":%s,"ok":true,"data":{"disabledHooks":%s}}\n' "$API_VERSION" "$value"
 }
 
+hma_presets_list() {
+  file="$data_dir/preset_cache_v2.json"
+  if [ -f "$file" ]; then
+    value=$(tr -d '\r\n' < "$file" 2>/dev/null)
+  else
+    value='{}'
+  fi
+  printf '{"apiVersion":%s,"ok":true,"data":{"presets":%s}}\n' "$API_VERSION" "$value"
+}
+
+hma_presets_get() {
+  name=$1
+  [ -n "$name" ] || { emit_error "invalid_value" "preset name is required"; return 1; }
+  file="$data_dir/preset_cache_v2.json"
+  value=''
+  [ -f "$file" ] && value=$(json_field cache "$file" "$name")
+  [ -n "$value" ] || { emit_error "not_found" "preset not found"; return 1; }
+  printf '{"apiVersion":%s,"ok":true,"data":{"name":"%s","packages":%s}}\n' "$API_VERSION" "$(json_escape "$name")" "$value"
+}
+
+hma_stats_get() {
+  file="$data_dir/filter_count.json"
+  if [ -f "$file" ]; then
+    value=$(tr -d '\r\n' < "$file" 2>/dev/null)
+  else
+    value='{}'
+  fi
+  printf '{"apiVersion":%s,"ok":true,"data":{"stats":%s}}\n' "$API_VERSION" "$value"
+}
+
 config_bool() {
   key=$1
   awk -v key="$key" '
@@ -520,6 +550,18 @@ case "$1:$2" in
     data_dir=$(find_data_dir) || { emit_error "config_not_found" "HMA config directory was not found"; exit 1; }
     config_file="$data_dir/config.json"
     hma_hooks_list
+    ;;
+  hma.presets:list)
+    data_dir=$(find_data_dir) || { emit_error "config_not_found" "HMA config directory was not found"; exit 1; }
+    hma_presets_list
+    ;;
+  hma.presets:get)
+    data_dir=$(find_data_dir) || { emit_error "config_not_found" "HMA config directory was not found"; exit 1; }
+    hma_presets_get "$3"
+    ;;
+  hma.stats:get)
+    data_dir=$(find_data_dir) || { emit_error "config_not_found" "HMA config directory was not found"; exit 1; }
+    hma_stats_get
     ;;
   settings:values)
     data_dir=$(find_data_dir) || { emit_error "config_not_found" "HMA config directory was not found"; exit 1; }

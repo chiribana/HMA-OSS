@@ -141,6 +141,21 @@
         "list"
       ],
       "priority": 100
+    },
+    "hma.presets": {
+      "entry": "bin/chiribana-provider",
+      "methods": [
+        "list",
+        "get"
+      ],
+      "priority": 100
+    },
+    "hma.stats": {
+      "entry": "bin/chiribana-provider",
+      "methods": [
+        "get"
+      ],
+      "priority": 100
     }
   },
   "events": {
