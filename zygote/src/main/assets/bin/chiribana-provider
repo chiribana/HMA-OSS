@@ -179,7 +179,8 @@ scope_set() {
     scope_remove_object "$pkg" || { emit_error "write_failed" "failed to remove scope"; return 1; }
     chmod 600 "$config_file" 2>/dev/null
   fi
-  printf '{"apiVersion":%s,"ok":true,"data":{"package":"%s","enabled":%s}}\n' "$API_VERSION" "$pkg" "$enabled"
+  generation=$(date +%s)
+  printf '{"apiVersion":%s,"ok":true,"data":{"package":"%s","enabled":%s},"events":[{"event":"hma_oss_zygisk:config.changed","payload":{"section":"scope","package":"%s","enabled":%s,"generation":%s},"idempotencyKey":"hma-scope-%s-%s-%s"}]}\n' "$API_VERSION" "$pkg" "$enabled" "$pkg" "$enabled" "$generation" "$pkg" "$enabled" "$generation"
 }
 
 hma_scope_list() {
@@ -288,7 +289,8 @@ settings_set() {
       ;;
   esac
   chmod 600 "$config_file" 2>/dev/null
-  printf '{"apiVersion":%s,"ok":true,"data":{"key":"%s","value":%s}}\n' "$API_VERSION" "$key" "$value"
+  generation=$(date +%s)
+  printf '{"apiVersion":%s,"ok":true,"data":{"key":"%s","value":%s},"events":[{"event":"hma_oss_zygisk:config.changed","payload":{"section":"settings","key":"%s","generation":%s},"idempotencyKey":"hma-settings-%s-%s"}]}\n' "$API_VERSION" "$key" "$value" "$key" "$generation" "$key" "$generation"
 }
 
 logs_read() {
